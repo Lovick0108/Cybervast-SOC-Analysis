@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Operation Silent Storm - Cybervast SOC-701 Investigation Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Outfit:wght@300;400;600;700;800&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2E75B6;
+            --primary-dark: #1F4E78;
+            --accent: #C00000;
+            --accent-light: #FF6060;
+            --success: #00B050;
+            --warning: #FFC000;
+            --bg-dark: #0A0E27;
+            --bg-secondary: #141B2F;
+            --bg-tertiary: #1E2847;
+            --text-primary: #E8EEF7;
+            --text-secondary: #A0AABE;
+            --border: #2A3F5A;
+            --border-light: #3A5070;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #0f1426 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Grid Background Effect */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(46, 117, 182, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(192, 0, 0, 0.02) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: linear-gradient(180deg, var(--bg-dark) 0%, rgba(20, 27, 47, 0.95) 100%);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 1.5rem 2rem;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 2rem;
+        }
+
+        .logo {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.8rem;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--primary) 0%, #00D4FF 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 800;
+        }
+
+        .threat-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(192, 0, 0, 0.15);
+            border: 1px solid var(--accent-light);
+            border-radius: 6px;
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: 1px;
+            color: var(--accent-light);
+            font-weight: 600;
+        }
+
+        .threat-pulse {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-light);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(192, 0, 0, 0.7); }
+            50% { opacity: 0.8; }
+            100% { opacity: 1; box-shadow: 0 0 0 10px rgba(192, 0, 0, 0); }
+        }
+
+        main {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 4rem;
+            animation: slideInDown 0.8s ease-out;
+        }
+
+        @keyframes slideInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hero h1 {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(2.5rem, 6vw, 3.5rem);
+            letter-spacing: 3px;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #00D4FF 0%, var(--primary) 50%, #00D4FF 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            letter-spacing: 0.5px;
+        }
+
+        .key-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 4rem;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            animation: slideInUp 0.6s ease-out;
+            animation-fill-mode: both;
+        }
+
+        .metric-card:nth-child(1) { animation-delay: 0.1s; }
+        .metric-card:nth-child(2) { animation-delay: 0.2s; }
+        .metric-card:nth-child(3) { animation-delay: 0.3s; }
+        .metric-card:nth-child(4) { animation-delay: 0.4s; }
+        .metric-card:nth-child(5) { animation-delay: 0.5s; }
+        .metric-card:nth-child(6) { animation-delay: 0.6s; }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(46, 117, 182, 0.1) 0%, rgba(0, 212, 255, 0.05) 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .metric-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-5px);
+        }
+
+        .metric-card:hover::before {
+            opacity: 1;
+        }
+
+        .metric-card .label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-card .value {
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 700;
+            background: linear-gradient(135deg, #00D4FF 0%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .sections {
+            display: grid;
+            gap: 3rem;
+        }
+
+        .section {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), var(--primary), transparent);
+        }
+
+        .section h2 {
+            font-size: 1.8rem;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .section h2::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(180deg, var(--primary) 0%, #00D4FF 100%);
+            border-radius: 2px;
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(180deg, var(--primary) 0%, transparent 100%);
+        }
+
+        .timeline-item {
+            margin-bottom: 2rem;
+            position: relative;
+            padding-left: 1.5rem;
+            animation: slideInLeft 0.6s ease-out;
+            animation-fill-mode: both;
+        }
+
+        .timeline-item:nth-child(1) { animation-delay: 0.1s; }
+        .timeline-item:nth-child(2) { animation-delay: 0.15s; }
+        .timeline-item:nth-child(3) { animation-delay: 0.2s; }
+        .timeline-item:nth-child(4) { animation-delay: 0.25s; }
+        .timeline-item:nth-child(5) { animation-delay: 0.3s; }
+        .timeline-item:nth-child(6) { animation-delay: 0.35s; }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -1.9rem;
+            top: 6px;
+            width: 12px;
+            height: 12px;
+            background: var(--primary);
+            border-radius: 50%;
+            border: 2px solid var(--bg-dark);
+            box-shadow: 0 0 0 4px rgba(46, 117, 182, 0.2);
+        }
+
+        .timeline-item.critical::before {
+            background: var(--accent);
+            box-shadow: 0 0 0 4px rgba(192, 0, 0, 0.2);
+        }
+
+        .timeline-time {
+            font-size: 0.85rem;
+            color: var(--primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+        }
+
+        .timeline-phase {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 0.25rem 0;
+        }
+
+        .timeline-detail {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .mitre-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .mitre-card {
+            background: rgba(46, 117, 182, 0.05);
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .mitre-card:hover {
+            border-color: var(--primary);
+            background: rgba(46, 117, 182, 0.1);
+            transform: translateY(-3px);
+        }
+
+        .mitre-id {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--primary);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .mitre-name {
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .mitre-tactic {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .stat-box {
+            text-align: center;
+            padding: 1.5rem;
+            background: rgba(0, 212, 255, 0.03);
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .stat-box:hover {
+            background: rgba(0, 212, 255, 0.08);
+            border-color: #00D4FF;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #00D4FF;
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .threat-summary {
+            background: linear-gradient(135deg, rgba(192, 0, 0, 0.1) 0%, rgba(192, 0, 0, 0.05) 100%);
+            border: 1px solid var(--accent-light);
+            border-radius: 8px;
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+
+        .threat-summary h3 {
+            color: var(--accent-light);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .threat-summary p {
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .success-banner {
+            background: linear-gradient(135deg, rgba(0, 176, 80, 0.15) 0%, rgba(0, 176, 80, 0.05) 100%);
+            border: 1px solid var(--success);
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            margin: 3rem 0;
+            animation: scaleIn 0.6s ease-out;
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .success-banner h3 {
+            color: var(--success);
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .success-banner p {
+            color: var(--text-secondary);
+        }
+
+        footer {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            padding: 3rem 2rem;
+            text-align: center;
+            margin-top: 4rem;
+        }
+
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .footer-content p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin: 0.5rem 0;
+        }
+
+        .footer-content .analyst-name {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--primary) 0%, #00D4FF 100%);
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #00D4FF 0%, var(--primary) 100%);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            main {
+                padding: 1.5rem;
+            }
+
+            .section {
+                padding: 1.5rem;
+            }
+
+            .metric-card .value {
+                font-size: 1.5rem;
+            }
+
+            .hero h1 {
+                font-size: 1.8rem;
+            }
+
+            .section h2 {
+                font-size: 1.3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo">⚡ OPERATION SILENT STORM</div>
+            <div class="threat-badge">
+                <div class="threat-pulse"></div>
+                STATUS: CONTAINED
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <h1>Cybervast SOC-701 Investigation</h1>
+            <p>Advanced incident response analysis of a sophisticated APT attack</p>
+        </section>
+
+        <section class="key-metrics">
+            <div class="metric-card">
+                <div class="label">Investigation Score</div>
+                <div class="value">1620/1620</div>
+            </div>
+            <div class="metric-card">
+                <div class="label">Challenges Completed</div>
+                <div class="value">15/15</div>
+            </div>
+            <div class="metric-card">
+                <div class="label">Attack Duration</div>
+                <div class="value">13:41</div>
+            </div>
+            <div class="metric-card">
+                <div class="label">Data Exfiltrated</div>
+                <div class="value">2.4 GB</div>
+            </div>
+            <div class="metric-card">
+                <div class="label">Hosts Compromised</div>
+                <div class="value">4</div>
+            </div>
+            <div class="metric-card">
+                <div class="label">MITRE Techniques</div>
+                <div class="value">8</div>
+            </div>
+        </section>
+
+        <div class="sections">
+            <!-- Attack Timeline Section -->
+            <section class="section">
+                <h2>Attack Timeline</h2>
+                <div class="timeline">
+                    <div class="timeline-item critical">
+                        <div class="timeline-time">10:14:03 UTC</div>
+                        <div class="timeline-phase">Initial Access</div>
+                        <div class="timeline-detail">SSH brute force attack (847 failed attempts) → successful authentication on domain controller</div>
+                    </div>
+                    <div class="timeline-item critical">
+                        <div class="timeline-time">10:14:12 UTC</div>
+                        <div class="timeline-phase">Credential Harvesting</div>
+                        <div class="timeline-detail">Mimikatz executed to dump LSASS credentials from SRV-NEXADC01</div>
+                    </div>
+                    <div class="timeline-item critical">
+                        <div class="timeline-time">10:14:22 UTC</div>
+                        <div class="timeline-phase">C2 Established</div>
+                        <div class="timeline-detail">Cobalt Strike beacon activated, covert HTTPS channel to 91.108.4.100</div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-time">10:14:31 UTC</div>
+                        <div class="timeline-phase">Lateral Movement</div>
+                        <div class="timeline-detail">Pass-the-Hash via WMI to FILESVR-02, WKSTN-FINANCE-03, DEVSVR-BUILD01</div>
+                    </div>
+                    <div class="timeline-item critical">
+                        <div class="timeline-time">10:15:01 UTC</div>
+                        <div class="timeline-phase">Data Exfiltration</div>
+                        <div class="timeline-detail">2.4 GB of financial data transferred via HTTPS to external sink (45.77.100.20)</div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-time">10:27:44 UTC</div>
+                        <div class="timeline-phase">Persistence</div>
+                        <div class="timeline-detail">Windows service installed for persistent remote access; audit logs cleared</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MITRE ATT&CK Coverage -->
+            <section class="section">
+                <h2>MITRE ATT&CK Technique Coverage</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">8 distinct techniques identified across 6 attack tactics</p>
+                <div class="mitre-grid">
+                    <div class="mitre-card">
+                        <div class="mitre-id">T1110.001</div>
+                        <div class="mitre-name">Brute Force</div>
+                        <div class="mitre-tactic">Credential Access</div>
+                    </div>
+                    <div class="mitre-card">
+                        <div class="mitre-id">T1003.001</div>
+                        <div class="mitre-name">OS Credential Dumping</div>
+                        <div class="mitre-tactic">Credential Access</div>
+                    </div>
+                    <div class="mitre-card">
+                        <div class="mitre-id">T1059.001</div>
+                        <div class="mitre-name">PowerShell</div>
+                        <div class="mitre-tactic">Execution</div>
+                    </div>
+                    <div class="mitre-card">
+                        <div class="mitre-id">T1021.006</div>
+                        <div class="mitre-name">WMI Lateral Movement</div>
+                        <div class="mitre-tactic">Lateral Movement</div>
+                    </div>
+                    <div class="mitre-card">
+                        <div class="mitre-id">T1071.001</div>
+                        <div class="mitre-name">HTTP/HTTPS C2</div>
+                        <div class="mitre-tactic">Command & Control</div>
+                    </div>
+                    <div class="mitre-card">
+                        <div class="mitre-id">T1041</div>
+                        <div class="mitre-name">Exfiltration</div>
+                        <div class="mitre-tactic">Exfiltration</div>
+                    </div>
+                    <div class="mitre-card">
+                        <div class="mitre-id">T1543.003</div>
+                        <div class="mitre-name">Windows Service</div>
+                        <div class="mitre-tactic">Persistence</div>
+                    </div>
+                    <div class="mitre-card">
+                        <div class="mitre-id">T1070.001</div>
+                        <div class="mitre-name">Clear Logs</div>
+                        <div class="mitre-tactic">Defense Evasion</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Threat Actor Profile -->
+            <section class="section">
+                <h2>Threat Actor & C2 Infrastructure</h2>
+                <div class="threat-summary">
+                    <h3>⚠️ Cobalt Strike Stage 2 Beacon Detected</h3>
+                    <p>Professional-grade APT operation utilizing commercial Cobalt Strike framework with malleable C2 profile. Named pipe: MSSE-1337-server. Beacon interval: 60 seconds ±5% jitter. Reflective DLL injection via PowerShell. Sleep mask enabled. VirusTotal detection: 47/72 engines.</p>
+                </div>
+
+                <div class="stats-grid" style="margin-top: 2rem;">
+                    <div class="stat-box">
+                        <div class="stat-number">45.33.32.156</div>
+                        <div class="stat-label">SSH Origin IP</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number">91.108.4.100</div>
+                        <div class="stat-label">C2 Beacon Server</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number">45.77.100.20</div>
+                        <div class="stat-label">Exfil Sink</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number">Eastern EU</div>
+                        <div class="stat-label">Geolocation</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Investigation Results -->
+            <section class="section">
+                <h2>Investigation Results</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-number">7/7</div>
+                        <div class="stat-label">Modules Complete</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number">100%</div>
+                        <div class="stat-label">Completion Rate</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number">8.4 min</div>
+                        <div class="stat-label">Avg Time/Challenge</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number">40%</div>
+                        <div class="stat-label">Expert Level</div>
+                    </div>
+                </div>
+
+                <h3 style="color: var(--primary); margin-top: 2rem; margin-bottom: 1rem; font-size: 1.2rem;">Capabilities Demonstrated</h3>
+                <ul style="color: var(--text-secondary); margin-left: 2rem; line-height: 2;">
+                    <li>✓ SIEM multi-source log correlation</li>
+                    <li>✓ Network forensics & PCAP analysis</li>
+                    <li>✓ Threat intelligence & IOC extraction</li>
+                    <li>✓ Lateral movement detection</li>
+                    <li>✓ Cryptographic analysis (Base64, hex, Caesar, ROT13)</li>
+                    <li>✓ Malware analysis & YARA rule authoring</li>
+                    <li>✓ MITRE ATT&CK kill chain mapping</li>
+                    <li>✓ Incident response & containment execution</li>
+                </ul>
+            </section>
+
+            <!-- Success Banner -->
+            <div class="success-banner">
+                <h3>✓ OPERATION COMPLETE</h3>
+                <p>Threat contained • Systems restored • Hardening measures implemented</p>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p style="font-size: 1.2rem; margin-bottom: 1rem; color: var(--primary); font-weight: 600;">Cybervast SOC-701</p>
+            <p>Advanced Incident Response Investigation</p>
+            <p>Analyst: <span class="analyst-name">Victoria Abioye-Obe</span> | Tier 2 SOC Analyst</p>
+            <p>Organization: <span class="analyst-name">Cybervast Ltd</span></p>
+            <p style="margin-top: 1.5rem; font-size: 0.85rem;">Classification: CONFIDENTIAL — EYES ONLY</p>
+        </div>
+    </footer>
+</body>
+</html>

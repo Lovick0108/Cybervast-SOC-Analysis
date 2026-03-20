@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRI-VAST — SOC Analyst War Games | Cybervast Ltd</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Exo+2:wght@300;400;600;700;900&family=Audiowide&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#03080e;
+  --bg2:#060f18;
+  --panel:#081420;
+  --panel2:#0a1a2c;
+  --border:#0e2d47;
+  --border2:#1a4060;
+  --amber:#ffb300;
+  --amber2:#ff8f00;
+  --red:#ff3c3c;
+  --red2:#c62828;
+  --blue:#29b6f6;
+  --blue2:#0277bd;
+  --green:#00e676;
+  --green2:#00c853;
+  --purple:#ce93d8;
+  --cyan:#00e5ff;
+  --text:#d0e8f8;
+  --muted:#3a6a8a;
+  --muted2:#2a4a65;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Exo 2',sans-serif;
+  font-size:15px;
+  line-height:1.6;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+/* Grid bg */
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(41,182,246,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(41,182,246,0.03) 1px, transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+  z-index:0;
+}
+/* Vignette */
+body::after{
+  content:'';
+  position:fixed;
+  inset:0;
+  background:radial-gradient(ellipse at center, transparent 40%, rgba(3,8,14,0.85) 100%);
+  pointer-events:none;
+  z-index:1;
+}
+.mono{font-family:'JetBrains Mono',monospace;}
+.audio{font-family:'Audiowide',sans-serif;}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* ===== HEADER ===== */
+header{
+  position:relative;
+  z-index:10;
+  background:linear-gradient(180deg,#000 0%,var(--panel) 100%);
+  border-bottom:1px solid var(--border2);
+  overflow:hidden;
+}
+header::before{
+  content:'';
+  position:absolute;
+  bottom:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--amber),var(--cyan),var(--amber),transparent);
+  animation:lineFlow 4s linear infinite;
+}
+@keyframes lineFlow{0%{background-position:0 0}100%{background-position:200% 0}}
+
+.header-wrap{
+  max-width:1280px;margin:0 auto;
+  padding:24px 20px 18px;
+}
+.header-top{
+  display:flex;justify-content:space-between;align-items:flex-start;
+  flex-wrap:wrap;gap:16px;
+}
+.brand h1{
+  font-family:'Audiowide',sans-serif;
+  font-size:clamp(1.4rem,4vw,2.2rem);
+  color:var(--amber);
+  text-shadow:0 0 30px rgba(255,179,0,0.5),0 0 60px rgba(255,179,0,0.2);
+  letter-spacing:4px;
+}
+.brand .tagline{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.68rem;
+  color:var(--cyan);
+  letter-spacing:5px;
+  margin-top:4px;
+  opacity:0.8;
+}
+.threat-level{
+  display:flex;flex-direction:column;align-items:flex-end;gap:4px;
+}
+.tl-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.6rem;letter-spacing:4px;color:var(--muted);
+}
+.tl-badge{
+  background:var(--red);
+  color:#fff;
+  font-family:'Audiowide',sans-serif;
+  font-size:0.7rem;
+  letter-spacing:3px;
+  padding:5px 14px;
+  border:1px solid #ff6060;
+  animation:pulseRed 1.5s ease-in-out infinite;
+}
+@keyframes pulseRed{0%,100%{box-shadow:0 0 8px rgba(255,60,60,0.4)}50%{box-shadow:0 0 20px rgba(255,60,60,0.8)}}
+
+.header-meta{
+  max-width:1280px;margin:12px auto 0;
+  padding:12px 20px 0;
+  border-top:1px solid var(--border);
+  display:flex;flex-wrap:wrap;gap:24px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.68rem;color:var(--muted);
+}
+.header-meta .val{color:var(--amber);}
+
+/* ===== STICKY HUD ===== */
+.hud{
+  position:sticky;top:0;z-index:100;
+  background:rgba(3,8,14,0.97);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(12px);
+  padding:10px 20px;
+}
+.hud-inner{
+  max-width:1280px;margin:0 auto;
+  display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+}
+.hud-score-wrap{
+  display:flex;flex-direction:column;
+  font-family:'JetBrains Mono',monospace;
+  white-space:nowrap;
+}
+.hud-score-label{font-size:0.55rem;color:var(--muted);letter-spacing:3px;text-transform:uppercase;}
+.hud-score{font-size:1.2rem;font-weight:700;color:var(--amber);font-family:'Audiowide',sans-serif;}
+
+.hud-bar-wrap{flex:1;min-width:160px;}
+.hud-bar-bg{height:6px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden;border:1px solid var(--border);}
+.hud-bar{height:100%;width:0%;background:linear-gradient(90deg,var(--amber2),var(--amber),var(--cyan));border-radius:3px;transition:width 0.8s cubic-bezier(.4,0,.2,1);box-shadow:0 0 10px rgba(255,179,0,0.4);}
+.hud-bar-label{font-family:'JetBrains Mono',monospace;font-size:0.58rem;color:var(--muted);margin-top:3px;}
+
+.hud-flags{display:flex;gap:5px;flex-wrap:wrap;}
+.hud-dot{
+  width:22px;height:22px;border-radius:3px;
+  border:1px solid var(--border2);
+  background:rgba(255,255,255,0.02);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'JetBrains Mono',monospace;font-size:0.55rem;
+  color:var(--muted);transition:all 0.4s;
+}
+.hud-dot.cap{
+  border-color:var(--amber);
+  background:rgba(255,179,0,0.12);
+  color:var(--amber);
+  box-shadow:0 0 6px rgba(255,179,0,0.3);
+}
+.hud-timer{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.8rem;color:var(--cyan);
+  white-space:nowrap;
+}
+
+/* ===== MAIN ===== */
+.main{max-width:1280px;margin:0 auto;padding:28px 20px 60px;position:relative;z-index:2;}
+
+/* ===== SECTION HEADER ===== */
+.sec-head{display:flex;align-items:center;gap:16px;margin:40px 0 20px;}
+.sec-num{
+  font-family:'Audiowide',sans-serif;
+  font-size:2.5rem;font-weight:400;
+  color:var(--amber);opacity:0.18;line-height:1;
+}
+.sec-info h2{
+  font-family:'Audiowide',sans-serif;
+  font-size:clamp(0.8rem,2.5vw,1rem);
+  color:var(--cyan);letter-spacing:4px;text-transform:uppercase;
+}
+.sec-info p{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.65rem;color:var(--muted);margin-top:2px;
+}
+.diff{
+  margin-left:auto;
+  padding:4px 12px;
+  font-family:'Audiowide',sans-serif;
+  font-size:0.55rem;letter-spacing:3px;
+  border:1px solid;border-radius:2px;white-space:nowrap;
+}
+.diff-med{color:var(--amber);border-color:var(--amber);background:rgba(255,179,0,0.08);}
+.diff-hard{color:var(--red);border-color:var(--red);background:rgba(255,60,60,0.08);}
+.diff-exp{color:var(--purple);border-color:var(--purple);background:rgba(206,147,216,0.08);}
+
+/* ===== CARD ===== */
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  margin-bottom:16px;
+  overflow:hidden;
+  transition:border-color 0.3s;
+  position:relative;
+}
+.card:hover{border-color:var(--border2);}
+.card.solved{
+  border-color:rgba(255,179,0,0.4);
+  background:linear-gradient(135deg,var(--panel) 0%,rgba(255,179,0,0.03) 100%);
+}
+.card-head{
+  padding:14px 18px;
+  display:flex;align-items:center;gap:14px;
+  cursor:pointer;user-select:none;
+  transition:background 0.2s;
+}
+.card-head:hover{background:rgba(255,255,255,0.015);}
+.card-icon{
+  width:38px;height:38px;border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;flex-shrink:0;
+  border:1px solid var(--border);background:rgba(0,0,0,0.3);
+}
+.card-title{flex:1;}
+.card-title h3{
+  font-family:'Exo 2',sans-serif;font-weight:700;
+  font-size:0.95rem;color:var(--text);letter-spacing:0.5px;
+}
+.card-title .card-meta{
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.62rem;color:var(--muted);margin-top:2px;
+}
+.card-pts{
+  font-family:'Audiowide',sans-serif;
+  font-size:0.8rem;color:var(--amber);white-space:nowrap;
+}
+.card-status{
+  width:20px;height:20px;border-radius:3px;
+  border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.65rem;flex-shrink:0;transition:all 0.3s;
+  color:var(--muted);
+}
+.card-status.done{border-color:var(--amber);background:var(--amber);color:#000;font-weight:700;}
+.card-chev{color:var(--muted);font-size:0.7rem;transition:transform 0.3s;flex-shrink:0;}
+.card-chev.open{transform:rotate(180deg);}
+.card-body{display:none;padding:20px;border-top:1px solid var(--border);background:rgba(0,0,0,0.25);}
+.card-body.open{display:block;}
+
+/* ===== DESCRIPTION ===== */
+.desc{font-size:0.92rem;color:var(--text);line-height:1.85;margin-bottom:18px;}
+
+/* ===== TERMINAL / CODE ===== */
+.term{
+  background:#000;
+  border:1px solid rgba(255,179,0,0.3);
+  border-radius:4px;overflow:hidden;margin:14px 0;
+  font-family:'JetBrains Mono',monospace;
+}
+.term-bar{
+  background:#0a0f0a;
+  padding:7px 12px;
+  display:flex;align-items:center;gap:6px;
+  border-bottom:1px solid rgba(255,179,0,0.15);
+}
+.td{width:9px;height:9px;border-radius:50%;}
+.term-title{flex:1;text-align:center;font-size:0.6rem;color:var(--muted);letter-spacing:2px;}
+.term-body{
+  padding:12px 14px;font-size:0.76rem;
+  line-height:1.75;color:#e0e0e0;
+  white-space:pre-wrap;word-break:break-all;
+  max-height:340px;overflow-y:auto;
+}
+.tc{color:var(--muted);}
+.tk{color:var(--amber);}
+.tv{color:var(--cyan);}
+.te{color:var(--red);}
+.ts{color:var(--green);}
+.tp{color:var(--purple);}
+.tw{color:#ffcc02;}
+
+/* ===== HIGHLIGHT / INFO BOX ===== */
+.ibox{
+  background:rgba(41,182,246,0.05);
+  border:1px solid rgba(41,182,246,0.15);
+  border-left:3px solid var(--cyan);
+  padding:12px 16px;margin:14px 0;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.78rem;line-height:1.8;color:#aac8e0;
+}
+.wbox{
+  background:rgba(255,179,0,0.05);
+  border:1px solid rgba(255,179,0,0.15);
+  border-left:3px solid var(--amber);
+  padding:12px 16px;margin:14px 0;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.78rem;line-height:1.8;color:#c8a060;
+}
+.ebox{
+  background:rgba(255,60,60,0.05);
+  border:1px solid rgba(255,60,60,0.2);
+  border-left:3px solid var(--red);
+  padding:12px 16px;margin:14px 0;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.78rem;line-height:1.8;color:#c08080;
+}
+
+/* ===== TABLE ===== */
+.tbl{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:0.72rem;margin:12px 0;overflow-x:auto;display:block;}
+.tbl th{background:rgba(41,182,246,0.07);color:var(--cyan);padding:7px 11px;text-align:left;border:1px solid var(--border);font-size:0.6rem;letter-spacing:2px;text-transform:uppercase;white-space:nowrap;}
+.tbl td{padding:7px 11px;border:1px solid var(--border);color:var(--text);vertical-align:top;}
+.tbl tr:hover td{background:rgba(255,255,255,0.015);}
+.tbl-wrap{overflow-x:auto;margin:12px 0;}
+
+/* ===== INPUT / BUTTONS ===== */
+.inp{
+  background:rgba(0,0,0,0.6);
+  border:1px solid var(--border2);
+  border-radius:3px;
+  padding:9px 14px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.82rem;
+  color:var(--amber);
+  outline:none;
+  transition:border-color 0.3s;
+  width:100%;
+}
+.inp:focus{border-color:var(--amber);box-shadow:0 0 10px rgba(255,179,0,0.15);}
+.inp::placeholder{color:var(--muted);}
+
+.flag-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}
+.flag-inp{flex:1;min-width:180px;}
+
+.btn{
+  padding:9px 20px;border-radius:3px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.72rem;letter-spacing:1px;
+  cursor:pointer;transition:all 0.25s;white-space:nowrap;
+  border:1px solid;
+}
+.btn-amber{background:rgba(255,179,0,0.08);border-color:var(--amber);color:var(--amber);}
+.btn-amber:hover{background:var(--amber);color:#000;}
+.btn-cyan{background:rgba(41,182,246,0.08);border-color:var(--blue);color:var(--blue);}
+.btn-cyan:hover{background:var(--blue);color:#000;}
+.btn-muted{background:rgba(255,255,255,0.03);border-color:var(--border2);color:var(--muted);}
+.btn-muted:hover{border-color:var(--muted);color:var(--text);}
+.btn-red{background:rgba(255,60,60,0.08);border-color:var(--red);color:var(--red);}
+.btn-red:hover{background:var(--red);color:#fff;}
+
+.fb{
+  width:100%;font-family:'JetBrains Mono',monospace;
+  font-size:0.75rem;padding:8px 12px;border-radius:3px;
+  margin-top:6px;display:none;
+}
+.fb.ok{display:block;background:rgba(0,230,118,0.07);border:1px solid var(--green);color:var(--green);}
+.fb.err{display:block;background:rgba(255,60,60,0.07);border:1px solid var(--red);color:var(--red);}
+
+.hint-box{
+  display:none;margin-top:12px;padding:12px 16px;
+  background:rgba(255,179,0,0.04);
+  border:1px solid rgba(255,179,0,0.15);
+  border-left:3px solid var(--amber);
+  font-family:'JetBrains Mono',monospace;font-size:0.76rem;
+  color:#c8a060;line-height:1.75;
+}
+.hint-box.show{display:block;}
+
+/* ===== INTERACTIVE WORKBENCH ===== */
+.wb{
+  background:rgba(0,0,0,0.35);
+  border:1px solid var(--border);
+  border-radius:4px;padding:16px;margin:14px 0;
+}
+.wb h4{
+  font-family:'Audiowide',sans-serif;
+  font-size:0.62rem;letter-spacing:3px;
+  color:var(--cyan);margin-bottom:12px;text-transform:uppercase;
+}
+.wb-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;}
+.wb-row label{font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);white-space:nowrap;}
+.wb-row input[type=number],.wb-row select{
+  background:rgba(0,0,0,0.5);border:1px solid var(--border2);
+  border-radius:3px;padding:6px 10px;
+  font-family:'JetBrains Mono',monospace;font-size:0.76rem;
+  color:var(--text);outline:none;width:80px;
+}
+.out{
+  margin-top:10px;padding:10px 12px;
+  background:rgba(0,0,0,0.5);border:1px solid var(--border);
+  border-radius:3px;font-family:'JetBrains Mono',monospace;
+  font-size:0.76rem;color:var(--text);word-break:break-all;
+  min-height:36px;line-height:1.7;
+  white-space:pre-wrap;
+}
+
+/* ===== QUIZ ===== */
+.quiz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:10px 0;}
+.qopt{
+  background:rgba(0,0,0,0.3);border:1px solid var(--border);
+  border-radius:3px;padding:10px 12px;cursor:pointer;
+  font-family:'JetBrains Mono',monospace;font-size:0.72rem;
+  color:var(--text);transition:all 0.25s;text-align:left;
+}
+.qopt:hover{border-color:var(--blue);color:var(--cyan);background:rgba(41,182,246,0.04);}
+.qopt.right{border-color:var(--green);color:var(--green);background:rgba(0,230,118,0.06);}
+.qopt.wrong{border-color:var(--red);color:var(--red);background:rgba(255,60,60,0.06);}
+
+/* ===== BADGE ===== */
+.badge{
+  display:none;flex-direction:column;align-items:center;gap:8px;
+  padding:18px;margin:14px 0;
+  background:radial-gradient(ellipse at center,rgba(255,179,0,0.08) 0%,transparent 70%);
+  border:1px solid rgba(255,179,0,0.3);border-radius:4px;
+  animation:popIn 0.5s cubic-bezier(.34,1.56,.64,1);
+  text-align:center;
+}
+.badge.show{display:flex;}
+@keyframes popIn{0%{transform:scale(0.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.badge-ico{font-size:2.4rem;filter:drop-shadow(0 0 12px rgba(255,179,0,0.6));}
+.badge-txt{font-family:'Audiowide',sans-serif;font-size:0.65rem;letter-spacing:3px;color:var(--amber);}
+
+/* ===== DIVIDER ===== */
+.divider{display:flex;align-items:center;gap:16px;margin:36px 0;}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border));}
+.divider::after{background:linear-gradient(90deg,var(--border),transparent);}
+.divider span{font-family:'JetBrains Mono',monospace;font-size:0.58rem;letter-spacing:4px;color:var(--muted);white-space:nowrap;}
+
+/* ===== LOG ROWS ===== */
+.log{padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-family:'JetBrains Mono',monospace;font-size:0.68rem;display:flex;gap:10px;flex-wrap:wrap;}
+.log-ts{color:var(--muted);flex-shrink:0;min-width:80px;}
+.log-sev-I{color:var(--blue);}
+.log-sev-W{color:var(--amber);}
+.log-sev-E{color:var(--red);}
+.log-sev-C{color:var(--purple);}
+.log-msg{color:var(--text);flex:1;word-break:break-all;}
+.log-host{color:var(--cyan);flex-shrink:0;}
+
+/* ===== PACKET ROW ===== */
+.pkt{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.03);font-family:'JetBrains Mono',monospace;font-size:0.67rem;flex-wrap:wrap;}
+.pkt-n{color:var(--muted);width:28px;flex-shrink:0;}
+.pkt-ip{color:var(--cyan);flex-shrink:0;}
+.pkt-arr{color:var(--muted);flex-shrink:0;}
+.pkt-pr{color:var(--amber);flex-shrink:0;width:44px;}
+.pkt-d{color:var(--text);flex:1;word-break:break-all;}
+
+/* ===== COMPLETION ===== */
+#endPanel{
+  display:none;margin:40px 0;
+  background:var(--panel2);
+  border:1px solid rgba(255,179,0,0.3);
+  border-radius:4px;padding:40px 20px;
+  text-align:center;
+  background:radial-gradient(ellipse at 50% 0%,rgba(255,179,0,0.07) 0%,var(--panel) 60%);
+}
+#endPanel h2{
+  font-family:'Audiowide',sans-serif;
+  font-size:clamp(1rem,3vw,1.7rem);
+  color:var(--amber);letter-spacing:4px;margin:16px 0 8px;
+}
+
+/* ===== SHELL ===== */
+.shell-out{
+  background:#000;border:1px solid rgba(255,179,0,0.25);
+  border-radius:4px;padding:12px 14px;
+  font-family:'JetBrains Mono',monospace;font-size:0.74rem;
+  line-height:1.75;min-height:120px;max-height:280px;
+  overflow-y:auto;color:#e0e0e0;white-space:pre-wrap;
+  word-break:break-all;
+}
+.shell-inp-row{display:flex;gap:8px;margin-top:8px;}
+.shell-inp{
+  flex:1;background:rgba(0,0,0,0.6);
+  border:1px solid var(--border2);border-radius:3px;
+  padding:9px 12px;font-family:'JetBrains Mono',monospace;
+  font-size:0.78rem;color:var(--amber);outline:none;
+}
+
+/* Responsive */
+@media(max-width:600px){
+  .hud-flags{display:none;}
+  .card-pts{display:none;}
+  .flag-row{flex-direction:column;}
+  .btn{width:100%;}
+  .quiz-grid{grid-template-columns:1fr;}
+}
+
+/* Tag */
+.tag{display:inline-block;padding:1px 7px;border-radius:2px;font-size:0.6rem;font-family:'JetBrains Mono',monospace;letter-spacing:1px;}
+.tag-a{background:rgba(206,147,216,0.1);border:1px solid rgba(206,147,216,0.3);color:var(--purple);}
+.tag-b{background:rgba(255,179,0,0.08);border:1px solid rgba(255,179,0,0.3);color:var(--amber);}
+.tag-c{background:rgba(0,229,255,0.07);border:1px solid rgba(0,229,255,0.3);color:var(--cyan);}
+
+code{
+  font-family:'JetBrains Mono',monospace;
+  background:rgba(255,255,255,0.06);
+  padding:1px 5px;border-radius:2px;
+  font-size:0.85em;color:var(--cyan);
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-wrap">
+    <div class="header-top">
+      <div class="brand">
+        <h1>⚡ TRI-VAST</h1>
+        <div class="tagline">// SOC ANALYST WAR GAMES — CYBERVAST LTD //</div>
+      </div>
+      <div class="threat-level">
+        <div class="tl-label">ACTIVE THREAT LEVEL</div>
+        <div class="tl-badge">CRITICAL</div>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div>OPERATION: <span class="val">SILENT STORM</span></div>
+      <div>COURSE: <span class="val">SOC-701</span></div>
+      <div>INSTRUCTOR: <span class="val">OMOLE OLUWATOSIN</span></div>
+      <div>TOTAL FLAGS: <span class="val">15</span></div>
+      <div>MAX SCORE: <span class="val">1620 PTS</span></div>
+      <div>EST. TIME: <span class="val">4–6 HOURS</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- HUD -->
+<div class="hud">
+  <div class="hud-inner">
+    <div class="hud-score-wrap">
+      <div class="hud-score-label">SCORE</div>
+      <div class="hud-score"><span id="scoreVal">0</span><span style="font-size:0.65rem;color:var(--muted);">/1620</span></div>
+    </div>
+    <div class="hud-bar-wrap">
+      <div class="hud-bar-bg"><div class="hud-bar" id="hudBar"></div></div>
+      <div class="hud-bar-label">FLAGS CAPTURED: <span id="flagCount">0</span> / 15</div>
+    </div>
+    <div class="hud-flags" id="hudDots"></div>
+    <div class="hud-timer">⏱ <span id="timerEl">00:00:00</span></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- MISSION BRIEF -->
+<div style="background:var(--panel2);border:1px solid var(--border2);border-radius:4px;padding:22px;margin-bottom:32px;position:relative;overflow:hidden;">
+  <div style="position:absolute;top:0;left:0;width:3px;height:100%;background:linear-gradient(180deg,var(--amber),var(--cyan));"></div>
+  <div style="font-family:'Audiowide',sans-serif;font-size:0.65rem;letter-spacing:4px;color:var(--amber);margin-bottom:14px;">⚠ SITUATION REPORT — EYES ONLY</div>
+  <p class="desc" style="margin:0 0 12px;">At <strong style="color:var(--amber);">02:47 UTC</strong>, NEXACORP's SIEM platform began generating high-severity alerts across multiple systems. The incident response team has been activated. You are the on-call <strong style="color:var(--cyan);">Tier 2 SOC Analyst</strong> assigned to lead the investigation of <strong>Operation Silent Storm</strong>.</p>
+  <p class="desc" style="margin:0 0 14px;">Intelligence suggests a sophisticated threat actor has compromised at least one endpoint, moved laterally across the network, exfiltrated data, and established C2 communication. Your job: <strong>triage alerts, hunt threats, analyse artefacts, and contain the breach.</strong></p>
+  <div class="ibox" style="margin:0;">
+    🎯 <strong>Objective:</strong> Capture all 15 flags embedded across 7 investigation domains.<br>
+    🔖 <strong>Flag format:</strong> All flags follow <strong>CVT{XXXX}</strong> — case-sensitive.<br>
+    📡 <strong>Tools:</strong> Everything you need is built into this page. No external tools required.<br>
+    ⚡ <strong>Difficulty:</strong> This is a Tier 2 / Tier 3 SOC simulation. Think critically. Document everything.
+  </div>
+</div>
+
+<!-- ===================== MODULE 1: ALERT TRIAGE ===================== -->
+<div class="sec-head">
+  <div class="sec-num">01</div>
+  <div class="sec-info">
+    <h2>🚨 Alert Triage &amp; Classification</h2>
+    <p>// siem alerts · false positive analysis · severity scoring //</p>
+  </div>
+  <div class="diff diff-med">MEDIUM</div>
+</div>
+
+<!-- CARD 1 -->
+<div class="card" id="card1">
+  <div class="card-head" onclick="tog(1)">
+    <div class="card-icon">🚨</div>
+    <div class="card-title">
+      <h3>Challenge 1 — SIEM Alert Storm: Triage &amp; Prioritise</h3>
+      <div class="card-meta">Alert Triage · Severity Analysis · 80 PTS · <span class="tag tag-b">MEDIUM</span></div>
+    </div>
+    <div class="card-pts">80 PTS</div>
+    <div class="card-status" id="st1">✗</div>
+    <div class="card-chev" id="ch1">▼</div>
+  </div>
+  <div class="card-body" id="cb1">
+    <div class="desc">At 02:47 UTC a burst of 12 alerts fired simultaneously in the SIEM. Your manager asks: <em>"Which 3 are genuinely critical and what is the correct triage order?"</em> False positives and noise are designed to distract you. Analyse each alert below, apply SOC triage methodology (Business Impact × Likelihood × Exploitability), and answer the quiz to unlock the flag.</div>
+    <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th>ALERT ID</th><th>RULE</th><th>SOURCE IP</th><th>DEST</th><th>SEVERITY</th><th>COUNT</th><th>CONTEXT</th></tr></thead>
+      <tbody>
+        <tr><td>ALT-001</td><td>Port scan detected</td><td>192.168.1.45</td><td>10.0.0.0/8</td><td style="color:var(--amber)">MEDIUM</td><td>1</td><td>Internal dev workstation, business hours</td></tr>
+        <tr><td>ALT-002</td><td>Brute force — SSH</td><td>45.33.32.156</td><td>10.0.1.22</td><td style="color:var(--amber)">MEDIUM</td><td>847</td><td>External IP, 847 attempts in 4 min</td></tr>
+        <tr><td>ALT-003</td><td>Antivirus alert — Adware</td><td>10.0.2.80</td><td>—</td><td style="color:var(--blue)">LOW</td><td>1</td><td>User laptop, PUP.Optional.Conduit</td></tr>
+        <tr><td>ALT-004</td><td>Mimikatz signature detected</td><td>10.0.1.22</td><td>—</td><td style="color:var(--red)">CRITICAL</td><td>1</td><td>Endpoint: SRV-NEXADC01 (domain controller)</td></tr>
+        <tr><td>ALT-005</td><td>Outbound traffic — Tor exit node</td><td>10.0.3.15</td><td>185.220.101.5</td><td style="color:var(--red)">CRITICAL</td><td>23</td><td>Finance workstation, 11PM local time</td></tr>
+        <tr><td>ALT-006</td><td>Login outside business hours</td><td>203.0.113.88</td><td>VPN gateway</td><td style="color:var(--amber)">MEDIUM</td><td>1</td><td>User: j.okafor — travelling (known)</td></tr>
+        <tr><td>ALT-007</td><td>Scheduled task created</td><td>10.0.1.22</td><td>—</td><td style="color:var(--red)">HIGH</td><td>1</td><td>Same host as ALT-004, task: svchost32.exe</td></tr>
+        <tr><td>ALT-008</td><td>DNS query — known malware domain</td><td>10.0.3.15</td><td>c2.bad-actor.ru</td><td style="color:var(--red)">CRITICAL</td><td>14</td><td>Same host as ALT-005</td></tr>
+        <tr><td>ALT-009</td><td>Failed login × 3 — web portal</td><td>10.0.4.5</td><td>intranet.nexacorp.int</td><td style="color:var(--blue)">LOW</td><td>3</td><td>User forgot password (helpdesk ticket open)</td></tr>
+        <tr><td>ALT-010</td><td>Large data transfer — HTTPS</td><td>10.0.3.15</td><td>45.77.100.20</td><td style="color:var(--red)">HIGH</td><td>1</td><td>2.4 GB outbound, same finance host</td></tr>
+        <tr><td>ALT-011</td><td>PowerShell — encoded command</td><td>10.0.1.22</td><td>—</td><td style="color:var(--red)">CRITICAL</td><td>1</td><td>DC host, executed by: NT AUTHORITY\SYSTEM</td></tr>
+        <tr><td>ALT-012</td><td>USB device inserted</td><td>10.0.2.91</td><td>—</td><td style="color:var(--blue)">LOW</td><td>1</td><td>HR workstation, approved USB policy</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="wb">
+      <h4>📋 Triage Quiz — 4 Questions</h4>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--muted);margin-bottom:10px;">Q1. Which alert represents the HIGHEST immediate threat to business continuity?</p>
+      <div class="quiz-grid" id="q1a">
+        <button class="qopt" onclick="qa('q1a',this,'w')">ALT-002 — SSH Brute Force</button>
+        <button class="qopt" onclick="qa('q1a',this,'r')">ALT-004 — Mimikatz on Domain Controller</button>
+        <button class="qopt" onclick="qa('q1a',this,'w')">ALT-010 — Large Data Transfer</button>
+        <button class="qopt" onclick="qa('q1a',this,'w')">ALT-005 — Tor Traffic</button>
+      </div>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--muted);margin:10px 0 6px;">Q2. ALT-009 (3 failed logins + open helpdesk ticket). How should this be classified?</p>
+      <div class="quiz-grid" id="q1b">
+        <button class="qopt" onclick="qa('q1b',this,'w')">Escalate to CRITICAL — possible attack</button>
+        <button class="qopt" onclick="qa('q1b',this,'r')">False Positive — close and document</button>
+        <button class="qopt" onclick="qa('q1b',this,'w')">Escalate to Tier 3 immediately</button>
+        <button class="qopt" onclick="qa('q1b',this,'w')">Block the user account</button>
+      </div>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--muted);margin:10px 0 6px;">Q3. Alerts ALT-005, ALT-008, ALT-010 share the same source host. What does this pattern indicate?</p>
+      <div class="quiz-grid" id="q1c">
+        <button class="qopt" onclick="qa('q1c',this,'w')">A scanning tool running on the host</button>
+        <button class="qopt" onclick="qa('q1c',this,'w')">Three independent low-priority events</button>
+        <button class="qopt" onclick="qa('q1c',this,'r')">Compromised host with active C2 &amp; exfiltration</button>
+        <button class="qopt" onclick="qa('q1c',this,'w')">A misconfigured firewall rule</button>
+      </div>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--muted);margin:10px 0 6px;">Q4. What is the correct triage ORDER for the top 3 critical alerts?</p>
+      <div class="quiz-grid" id="q1d">
+        <button class="qopt" onclick="qa('q1d',this,'r')">ALT-004 → ALT-011 → ALT-008</button>
+        <button class="qopt" onclick="qa('q1d',this,'w')">ALT-008 → ALT-005 → ALT-004</button>
+        <button class="qopt" onclick="qa('q1d',this,'w')">ALT-011 → ALT-002 → ALT-010</button>
+        <button class="qopt" onclick="qa('q1d',this,'w')">ALT-005 → ALT-010 → ALT-011</button>
+      </div>
+      <div id="q1-exp" style="display:none;margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:0.74rem;color:var(--muted);background:rgba(0,230,118,0.04);border:1px solid rgba(0,230,118,0.1);padding:10px;border-radius:3px;"></div>
+    </div>
+    <div class="flag-row">
+      <input class="inp flag-inp" id="f1" placeholder="CVT{...}" autocomplete="off" spellcheck="false">
+      <button class="btn btn-muted" onclick="hint('h1')">💡 HINT</button>
+      <button class="btn btn-amber" onclick="sub(1,'CVT{ALERT_TRIAGE_M4ST3R}',80)">SUBMIT FLAG</button>
+    </div>
+    <div class="fb" id="fb1"></div>
+    <div class="hint-box" id="h1">🔍 Answer all 4 quiz questions correctly. The flag is revealed in the explanation box after the final correct answer. Focus on: domain controllers are crown jewels; correlate alerts by IP; false positives have documented context.</div>
+    <div class="badge" id="ba1"><div class="badge-ico">🚨</div><div class="badge-txt">ALERT TRIAGE CERTIFIED</div></div>
+  </div>
+</div>
+
+<!-- CARD 2 -->
+<div class="card" id="card2">
+  <div class="card-head" onclick="tog(2)">
+    <div class="card-icon">🎭</div>
+    <div class="card-title">
+      <h3>Challenge 2 — False Positive Hunter</h3>
+      <div class="card-meta">FP/TP Classification · Context Analysis · 80 PTS · <span class="tag tag-b">MEDIUM</span></div>
+    </div>
+    <div class="card-pts">80 PTS</div>
+    <div class="card-status" id="st2">✗</div>
+    <div class="card-chev" id="ch2">▼</div>
+  </div>
+  <div class="card-body" id="cb2">
+    <div class="desc">A new analyst escalated 8 alerts to Tier 2. Your job: <strong>classify each as True Positive (TP), False Positive (FP), or Benign True Positive (BTP)</strong> — a real event with no malicious intent. Correct classification directly impacts MTTR and analyst workload. Answer the classification questions, then submit the flag revealed in the results.</div>
+    <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th>ID</th><th>ALERT</th><th>ADDITIONAL CONTEXT</th></tr></thead>
+      <tbody>
+        <tr><td>E01</td><td>IDS: SQL Injection attempt on /search endpoint</td><td>Source IP is Qualys vulnerability scanner — internal scan window 08:00–10:00</td></tr>
+        <tr><td>E02</td><td>DLP: 500MB upload to SharePoint</td><td>Marketing team uploading campaign assets, approved by manager, known destination</td></tr>
+        <tr><td>E03</td><td>EDR: cmd.exe spawned by Word.exe</td><td>No macro policy; user received .docx from external email 3 minutes prior</td></tr>
+        <tr><td>E04</td><td>Firewall: Port 4444 outbound connection</td><td>Destination: unknown IP in Russia; process: update_helper.exe (not in software list)</td></tr>
+        <tr><td>E05</td><td>SIEM: Admin account login at 03:00 local</td><td>System admin has documented on-call rotation; change ticket CAB-2024-0091 active</td></tr>
+        <tr><td>E06</td><td>AV: Trojan.GenericKD.48913 quarantined</td><td>File: cracked_photoshop.exe in Downloads folder; user admitted downloading it</td></tr>
+        <tr><td>E07</td><td>Network: ICMP flood from 10.0.5.30</td><td>Network team running ping sweep for asset discovery — ticket NW-2024-0443</td></tr>
+        <tr><td>E08</td><td>EDR: LSASS memory access by unknown process</td><td>Process: system_update64.exe; no version info; no digital signature; spawned by svchost</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="wb">
+      <h4>🔍 Classification Engine</h4>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:10px;">Classify each event. Get all 8 correct to reveal the flag.</p>
+      <div id="fpQuiz" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div id="fpResult" style="display:none;margin-top:12px;font-family:'JetBrains Mono',monospace;font-size:0.76rem;padding:10px;border-radius:3px;"></div>
+    </div>
+    <div class="flag-row">
+      <input class="inp flag-inp" id="f2" placeholder="CVT{...}" autocomplete="off" spellcheck="false">
+      <button class="btn btn-muted" onclick="hint('h2')">💡 HINT</button>
+      <button class="btn btn-amber" onclick="sub(2,'CVT{FALSE_P0S1T1V3_D3T3CT3D}',80)">SUBMIT FLAG</button>
+    </div>
+    <div class="fb" id="fb2"></div>
+    <div class="hint-box" id="h2">🔍 Key: E01=FP (authorised scanner), E02=BTP (approved transfer), E03=TP (classic macro execution), E04=TP (Metasploit default port, unsigned binary), E05=BTP (documented change), E06=TP (admitted user download), E07=FP (authorised sweep), E08=TP (LSASS access = credential dumping).</div>
+    <div class="badge" id="ba2"><div class="badge-ico">🎭</div><div class="badge-txt">FP HUNTER CERTIFIED</div></div>
+  </div>
+</div>
+
+<div class="divider"><span>// MODULE 02 — NETWORK FORENSICS //</span></div>
+
+<!-- ===================== MODULE 2: PCAP & NETWORK ===================== -->
+<div class="sec-head">
+  <div class="sec-num">02</div>
+  <div class="sec-info">
+    <h2>🌐 Network Forensics &amp; PCAP Analysis</h2>
+    <p>// packet inspection · protocol analysis · traffic anomalies //</p>
+  </div>
+  <div class="diff diff-hard">HARD</div>
+</div>
+
+<!-- CARD 3 -->
+<div class="card" id="card3">
+  <div class="card-head" onclick="tog(3)">
+    <div class="card-icon">📡</div>
+    <div class="card-title">
+      <h3>Challenge 3 — Covert Channel: HTTP Header Exfiltration</h3>
+      <div class="card-meta">PCAP Analysis · Covert Channels · Header Inspection · 100 PTS · <span class="tag tag-a">ADVANCED</span></div>
+    </div>
+    <div class="card-pts">100 PTS</div>
+    <div class="card-status" id="st3">✗</div>
+    <div class="card-chev" id="ch3">▼</div>
+  </div>
+  <div class="card-body" id="cb3">
+    <div class="desc">A threat actor exfiltrated data by hiding Base64-encoded payloads inside custom HTTP request headers — a technique that bypasses many DLP tools and firewalls that only inspect body content. Four sequential HTTP requests were captured. Each request contains a <strong>custom header <code>X-Telemetry-Token</code></strong> with a fragment of the encoded payload. Decode and assemble them.</div>
+    <div class="term">
+      <div class="term-bar"><div class="td" style="background:#ff5f56"></div><div class="td" style="background:#ffbd2e"></div><div class="td" style="background:#27c93f"></div><div class="term-title">PCAP STREAM — HTTP Covert Channel (10.0.3.15 → 91.108.4.100:80)</div></div>
+      <div class="term-body"><span class="tc">--- HTTP Request #1 [10:14:22.441] ---</span>
+<span class="tk">GET</span> /api/telemetry/ping <span class="tv">HTTP/1.1</span>
+<span class="tc">Host:</span> <span class="tv">metrics.nexa-cdn.com</span>
+<span class="tc">User-Agent:</span> Mozilla/5.0 (Windows NT 10.0; Win64)
+<span class="tc">X-Request-ID:</span> 8a3f2c91-d4e7-4b1a-9c2d
+<span class="tc">X-Telemetry-Token:</span> <span style="color:var(--amber);font-weight:700;">Q1ZUe1BD</span>
+<span class="tc">Connection:</span> keep-alive
+
+<span class="tc">--- HTTP Request #2 [10:14:23.118] ---</span>
+<span class="tk">GET</span> /api/telemetry/ping <span class="tv">HTTP/1.1</span>
+<span class="tc">Host:</span> <span class="tv">metrics.nexa-cdn.com</span>
+<span class="tc">X-Request-ID:</span> 8a3f2c91-d4e7-4b1a-9c2d
+<span class="tc">X-Telemetry-Token:</span> <span style="color:var(--amber);font-weight:700;">QVBfNE40</span>
+<span class="tc">Connection:</span> keep-alive
+
+<span class="tc">--- HTTP Request #3 [10:14:23.887] ---</span>
+<span class="tk">GET</span> /api/telemetry/ping <span class="tv">HTTP/1.1</span>
+<span class="tc">Host:</span> <span class="tv">metrics.nexa-cdn.com</span>
+<span class="tc">X-Request-ID:</span> 8a3f2c91-d4e7-4b1a-9c2d
+<span class="tc">X-Telemetry-Token:</span> <span style="color:var(--amber);font-weight:700;">TFlTVF9Q</span>
+<span class="tc">Connection:</span> keep-alive
+
+<span class="tc">--- HTTP Request #4 [10:14:24.562] ---</span>
+<span class="tk">GET</span> /api/telemetry/ping <span class="tv">HTTP/1.1</span>
+<span class="tc">Host:</span> <span class="tv">metrics.nexa-cdn.com</span>
+<span class="tc">X-Request-ID:</span> 8a3f2c91-d4e7-4b1a-9c2d
+<span class="tc">X-Telemetry-Token:</span> <span style="color:var(--amber);font-weight:700;">UjB9</span>
+<span class="tc">Connection:</span> keep-alive</div>
+    </div>
+    <div class="ibox">💡 <strong>Technique:</strong> Concatenate the 4 <code>X-Telemetry-Token</code> values in order, then decode the result as Base64. Use the decoder below.</div>
+    <div class="wb">
+      <h4>🔧 Base64 Assembler &amp; Decoder</h4>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:8px;">Paste the concatenated token string below and decode:</p>
+      <textarea id="b64in3" style="width:100%;background:rgba(0,0,0,0.5);border:1px solid var(--border2);border-radius:3px;padding:9px;font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--amber);resize:vertical;min-height:48px;outline:none;" placeholder="Paste concatenated Base64 here..." spellcheck="false"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <button class="btn btn-cyan" onclick="dec64('b64in3','b64out3')">▶ DECODE BASE64</button>
+        <button class="btn btn-muted" onclick="document.getElementById('b64in3').value='Q1ZUe1BDQVBfNE40TFlTVF9QUjB9';dec64('b64in3','b64out3')">AUTO-FILL</button>
+      </div>
+      <div class="out" id="b64out3">// decoded output //</div>
+    </div>
+    <div class="flag-row">
+      <input class="inp flag-inp" id="f3" placeholder="CVT{...}" autocomplete="off" spellcheck="false">
+      <button class="btn btn-muted" onclick="hint('h3')">💡 HINT</button>
+      <button class="btn btn-amber" onclick="sub(3,'CVT{PCAP_4N4LYST_PR0}',100)">SUBMIT FLAG</button>
+    </div>
+    <div class="fb" id="fb3"></div>
+    <div class="hint-box" id="h3">🔍 Concatenate all four token values exactly: Q1ZUe1BD + QVBfNE40 + TFlTVF9Q + UjB9. Then Base64 decode the result. The decoded string is the flag.</div>
+    <div class="badge" id="ba3"><div class="badge-ico">📡</div><div class="badge-txt">PCAP ANALYST PRO</div></div>
+  </div>
+</div>
+
+<!-- CARD 4 -->
+<div class="card" id="card4">
+  <div class="card-head" onclick="tog(4)">
+    <div class="card-icon">🔬</div>
+    <div class="card-title">
+      <h3>Challenge 4 — Malware Hash Intelligence</h3>
+      <div class="card-meta">Threat Intel · IOC Analysis · Hash Identification · 100 PTS · <span class="tag tag-a">ADVANCED</span></div>
+    </div>
+    <div class="card-pts">100 PTS</div>
+    <div class="card-status" id="st4">✗</div>
+    <div class="card-chev" id="ch4">▼</div>
+  </div>
+  <div class="card-body" id="cb4">
+    <div class="desc">EDR telemetry captured file hashes from the suspicious binary <code>system_update64.exe</code> found on the compromised domain controller. The SOC's threat intel platform returned enrichment data. A hidden flag was embedded inside the hex-encoded threat intel record. Decode the hex string below to extract the flag from the intel report.</div>
+    <div class="term">
+      <div class="term-bar"><div class="td" style="background:#ff5f56"></div><div class="td" style="background:#ffbd2e"></div><div class="td" style="background:#27c93f"></div><div class="term-title">THREAT INTEL ENRICHMENT — system_update64.exe</div></div>
+      <div class="term-body"><span class="tc"># File: system_update64.exe | Size: 487,424 bytes</span>
+<span class="tc"># MD5:    d41d8cd98f00b204e9800998ecf8427e</span>
+<span class="tc"># SHA1:   da39a3ee5e6b4b0d3255bfef95601890afd80709</span>
+<span class="tc"># SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</span>
+<span class="tc">#</span>
+<span class="tc"># VirusTotal: 47/72 engines detected</span>
+<span class="tc"># Family:     Cobalt Strike Beacon (Stage 2)</span>
+<span class="tc"># First Seen: 2024-09-03 | Last Seen: 2024-11-01</span>
+<span class="tc"># Tags:       apt, lateral-movement, credential-access</span>
+<span class="tc">#</span>
+<span class="tc"># --- ANALYST NOTE [embedded hex record] ---</span>
+<span class="tw">4356547b4d344c573452335f483453485f3144334e5431463133447d</span>
+<span class="tc"># --- END RECORD ---</span>
+<span class="tc">#</span>
+<span class="tc"># MITRE ATT&CK: T1055 (Process Injection), T1003 (OS Credential Dumping)</span>
+<span class="tc"># C2 Profile: malleable C2 over HTTPS port 443</span>
+<span class="tc"># Mutex:  Global\{3F2504E0-4F89-11D3-9A0C-0305E82C3301}</span></div>
+    </div>
+    <div class="wb">
+      <h4>🔧 Hex Decoder</h4>
+      <textarea id="hexin4" style="width:100%;background:rgba(0,0,0,0.5);border:1px solid var(--border2);border-radius:3px;padding:9px;font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--amber);resize:vertical;min-height:48px;outline:none;" placeholder="Paste hex string here..." spellcheck="false"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <button class="btn btn-cyan" onclick="decHex('hexin4','hexout4')">▶ DECODE HEX</button>
+        <button class="btn btn-muted" onclick="document.getElementById('hexin4').value='4356547b4d344c573452335f483453485f3144334e5431463133447d';decHex('hexin4','hexout4')">AUTO-FILL</button>
+      </div>
+      <div class="out" id="hexout4">// hex decoded output //</div>
+    </div>
+    <div class="flag-row">
+      <input class="inp flag-inp" id="f4" placeholder="CVT{...}" autocomplete="off" spellcheck="false">
+      <button class="btn btn-muted" onclick="hint('h4')">💡 HINT</button>
+      <button class="btn btn-amber" onclick="sub(4,'CVT{M4LW4R3_H4SH_1D3NT1F13D}',100)">SUBMIT FLAG</button>
+    </div>
+    <div class="fb" id="fb4"></div>
+    <div class="hint-box" id="h4">🔍 Copy the yellow hex string from the analyst note and paste it into the decoder. Each pair of hex digits represents one ASCII character. The decoded text is the flag.</div>
+    <div class="badge" id="ba4"><div class="badge-ico">🔬</div><div class="badge-txt">MALWARE INTEL ANALYST</div></div>
+  </div>
+</div>
+
+<!-- CARD 5 -->
+<div class="card" id="card5">
+  <div class="card-head" onclick="tog(5)">
+    <div class="card-icon">🎣</div>
+    <div class="card-title">
+      <h3>Challenge 5 — Phishing URL Analysis</h3>
+      <div class="card-meta">Phishing Detection · URL Decoding · IOC Extraction · 100 PTS · <span class="tag tag-a">ADVANCED</span></div>
+    </div>
+    <div class="card-pts">100 PTS</div>
+    <div class="card-status" id="st5">✗</div>
+    <div class="card-chev" id="ch5">▼</div>
+  </div>
+  <div class="card-body" id="cb5">
+    <div class="desc">The email gateway quarantined a suspicious message sent to 14 employees. The embedded URL uses <strong>URL encoding</strong> to obfuscate its malicious payload and evade signature-based detection. Decode the URL, analyse its components, and extract the flag embedded in the decoded path parameter.</div>
+    <div class="term">
+      <div class="term-bar"><div class="td" style="background:#ff5f56"></div><div class="td" style="background:#ffbd2e"></div><div class="td" style="background:#27c93f"></div><div class="term-title">EMAIL GATEWAY — QUARANTINE RECORD #EG-20241101-0447</div></div>
+      <div class="term-body"><span class="tc">From:</span>    <span class="te"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="7b151456091e0b17023b151e034f1814090b56081e180e091e55151e0f">[email&#160;protected]</a></span>  <span class="tc">(SPOOFED)</span>
+<span class="tc">To:</span>      Multiple NEXACORP employees
+<span class="tc">Subject:</span> <span class="tw">URGENT: Password expiry notice — action required</span>
+<span class="tc">Date:</span>    Thu, 01 Nov 2024 02:51:18 +0000
+<span class="tc">X-Spam-Score:</span> 8.9/10
+<span class="tc">X-Phishing-Confidence:</span> HIGH
+<span class="tc">---</span>
+<span class="tc">Embedded Link (raw):</span>
+<span class="tw">https://nex4corp-secure.net/reset?token=%43%56%54%7b%50%48%49%53%48%31%4e%47%5f%55%52%4c%5f%33%58%50%30%53%33%44%7d&amp;redirect=https%3A%2F%2Fnexacorp.int%2Flogin&amp;uid=e3b2f1</span>
+<span class="tc">---</span>
+<span class="tc">Indicators: Lookalike domain (nex4corp vs nexacorp)</span>
+<span class="tc">            Token parameter contains URL-encoded data</span>
+<span class="tc">            Redirects to legitimate site after credential harvest</span></div>
+    </div>
+    <div class="wb">
+      <h4>🔧 URL Decoder</h4>
+      <textarea id="urlin5" style="width:100%;background:rgba(0,0,0,0.5);border:1px solid var(--border2);border-radius:3px;padding:9px;font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--amber);resize:vertical;min-height:48px;outline:none;" placeholder="Paste URL-encoded token value here..." spellcheck="false"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <button class="btn btn-cyan" onclick="decURL('urlin5','urlout5')">▶ DECODE URL</button>
+        <button class="btn btn-muted" onclick="document.getElementById('urlin5').value='%43%56%54%7b%50%48%49%53%48%31%4e%47%5f%55%52%4c%5f%33%58%50%30%53%33%44%7d';decURL('urlin5','urlout5')">AUTO-FILL TOKEN</button>
+      </div>
+      <div class="out" id="urlout5">// decoded output //</div>
+    </div>
+    <div class="ibox">💡 <strong>SOC Action:</strong> After extracting the flag, the correct response would be: (1) Block the lookalike domain at the perimeter, (2) Search email logs for all recipients, (3) Check if any user clicked, (4) Reset credentials of any affected users.</div>
+    <div class="flag-row">
+      <input class="inp flag-inp" id="f5" placeholder="CVT{...}" autocomplete="off" spellcheck="false">
+      <button class="btn btn-muted" onclick="hint('h5')">💡 HINT</button>
+      <button class="btn btn-amber" onclick="sub(5,'CVT{PHISH1NG_URL_3XP0S3D}',100)">SUBMIT FLAG</button>
+    </div>
+    <div class="fb" id="fb5"></div>
+    <div class="hint-box" id="h5">🔍 Extract only the token parameter value from the URL: everything between <code>token=</code> and <code>&amp;redirect</code>. Paste it into the URL decoder. Each %XX is a hex ASCII code.</div>
+    <div class="badge" id="ba5"><div class="badge-ico">🎣</div><div class="badge-txt">PHISHING ANALYST PRO</div></div>
+  </div>
+</div>
+
+<div class="divider"><span>// MODULE 03 — LOG CORRELATION //</span></div>
+
+<!-- ===================== MODULE 3: LOG CORRELATION ===================== -->
+<div class="sec-head">
+  <div class="sec-num">03</div>
+  <div class="sec-info">
+    <h2>📜 Log Correlation &amp; SIEM Investigation</h2>
+    <p>// multi-source correlation · attack chain reconstruction · siem queries //</p>
+  </div>
+  <div class="diff diff-hard">HARD</div>
+</div>
+
+<!-- CARD 6 -->
+<div class="card" id="card6">
+  <div class="card-head" onclick="tog(6)">
+    <div class="card-icon">🔗</div>
+    <div class="card-title">
+      <h3>Challenge 6 — Multi-Source Log Correlation</h3>
+      <div class="card-meta">Log Correlation · Attack Chain · Timeline Reconstruction · 100 PTS · <span class="tag tag-a">ADVANCED</span></div>
+    </div>
+    <div class="card-pts">100 PTS</div>
+    <div class="card-status" id="st6">✗</div>
+    <div class="card-chev" id="ch6">▼</div>
+  </div>
+  <div class="card-body" id="cb6">
+    <div class="desc">You have log data from 4 different sources covering the same 20-minute window: Windows Event Logs, Firewall logs, EDR telemetry, and DNS logs. The attack chain is spread across all four. <strong>Correlate the events by timestamp and IP to reconstruct the full kill chain</strong>, then answer the questions to decrypt the ROT13-encoded flag.</div>
+    <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th>TIME (UTC)</th><th>SOURCE</th><th>EVENT</th><th>HOST/IP</th><th>DETAIL</th></tr></thead>
+      <tbody>
+        <tr><td>10:14:03</td><td>Firewall</td><td>ALLOW inbound</td><td>45.33.32.156→10.0.1.22</td><td>TCP/22 SSH — 1 successful auth after 847 failures</td></tr>
+        <tr><td>10:14:07</td><td>Windows Event</td><td>4624 — Logon</td><td>SRV-NEXADC01</td><td>Account: Administrator | LogonType: 10 (Remote)</td></tr>
+        <tr><td>10:14:09</td><td>EDR</td><td>Process Created</td><td>SRV-NEXADC01</td><td>cmd.exe → powershell.exe -enc [base64] -nop -w hidden</td></tr>
+        <tr><td>10:14:12</td><td>EDR</td><td>Process Created</td><td>SRV-NEXADC01</td><td>powershell.exe → mimikatz.exe (hash: d41d8c...)</td></tr>
+        <tr><td>10:14:18</td><td>DNS</td><td>Query</td><td>10.0.1.22</td><td>c2-panel.bad-actor.ru → NXDOMAIN (blocked)</td></tr>
+        <tr><td>10:14:22</td><td>DNS</td><td>Query</td><td>10.0.1.22</td><td>metrics.nexa-cdn.com → 91.108.4.100 (resolved)</td></tr>
+        <tr><td>10:14:22</td><td>Firewall</td><td>ALLOW outbound</td><td>10.0.1.22→91.108.4.100</td><td>TCP/80 HTTP — 4 requests (covert channel)</td></tr>
+        <tr><td>10:14:31</td><td>Windows Event</td><td>4648 — Logon</td><td>SRV-NEXADC01</td><td>Explicit credentials used to connect to FILESVR-02</td></tr>
+        <tr><td>10:14:35</td><td>Windows Event</td><td>4624 — Logon</td><td>FILESVR-02</td><td>Account: Administrator | Source: 10.0.1.22</td></tr>
+        <tr><td>10:14:38</td><td>EDR</td><td>File Access</td><td>FILESVR-02</td><td>Mass file open: \\shares\finance\* (2,847 files in 3s)</td></tr>
+        <tr><td>10:15:01</td><td>Firewall</td><td>ALLOW outbound</td><td>10.0.3.15→45.77.100.20</td><td>TCP/443 HTTPS — 2.4GB transfer over 12 minutes</td></tr>
+        <tr><td>10:27:44</td><td>Windows Event</td><td>7045 — Service Install</td><td>SRV-NEXADC01</td><td>Service: WinDefUpdate | Binary: C:\Windows\Temp\svc32.exe</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="wb">
+      <h4>🔗 Correlation Quiz</h4>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:8px;">Q1. What is the correct Cyber Kill Chain phase at timestamp 10:14:03?</p>
+      <div class="quiz-grid" id="q6a">
+        <button class="qopt" onclick="qa('q6a',this,'w')">Reconnaissance</button>
+        <button class="qopt" onclick="qa('q6a',this,'r')">Exploitation / Initial Access</button>
+        <button class="qopt" onclick="qa('q6a',this,'w')">Lateral Movement</button>
+        <button class="qopt" onclick="qa('q6a',this,'w')">Exfiltration</button>
+      </div>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin:10px 0 6px;">Q2. The events at 10:14:31 → 10:14:38 represent which attack technique?</p>
+      <div class="quiz-grid" id="q6b">
+        <button class="qopt" onclick="qa('q6b',this,'w')">Privilege Escalation</button>
+        <button class="qopt" onclick="qa('q6b',this,'w')">Persistence via Service Install</button>
+        <button class="qopt" onclick="qa('q6b',this,'r')">Lateral Movement → Data Access</button>
+        <button class="qopt" onclick="qa('q6b',this,'w')">Defence Evasion</button>
+      </div>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin:10px 0 6px;">Q3. What MITRE technique does event 7045 at 10:27:44 represent?</p>
+      <div class="quiz-grid" id="q6c">
+        <button class="qopt" onclick="qa('q6c',this,'w')">T1059 — Command and Scripting</button>
+        <button class="qopt" onclick="qa('q6c',this,'r')">T1543.003 — Create/Modify System Process: Windows Service</button>
+        <button class="qopt" onclick="qa('q6c',this,'w')">T1078 — Valid Accounts</button>
+        <button class="qopt" onclick="qa('q6c',this,'w')">T1070 — Indicator Removal</button>
+      </div>
+      <div id="q6exp" style="display:none;margin-top:10px;"></div>
+    </div>
+    <div class="wb">
+      <h4>🔧 ROT13 Decoder — Decrypt the flag</h4>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:8px;">After answering the quiz, decode this ciphertext:</p>
+      <div class="ibox" style="font-size:0.82rem;color:var(--amber);letter-spacing:2px;"><strong id="rot13cipher6">PIG{Y0T_P0EE3YNG10A_4P3}</strong></div>
+      <textarea id="rot13in6" style="width:100%;background:rgba(0,0,0,0.5);border:1px solid var(--border2);border-radius:3px;padding:9px;font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--amber);resize:none;height:42px;outline:none;" spellcheck="false" placeholder="Paste the ciphertext above here..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <button class="btn btn-cyan" onclick="applyROT13('rot13in6','rot13out6')">▶ APPLY ROT13</button>
+        <button class="btn btn-muted" onclick="document.getElementById('rot13in6').value='PIG{Y0T_P0EE3YNG10A_4P3}';applyROT13('rot13in6','rot13out6')">AUTO-FILL</button>
+      </div>
+      <div class="out" id="rot13out6">// ROT13 output //</div>
+    </div>
+    <div class="flag-row">
+      <input class="inp flag-inp" id="f6" placeholder="CVT{...}" autocomplete="off" spellcheck="false">
+      <button class="btn btn-muted" onclick="hint('h6')">💡 HINT</button>
+      <button class="btn btn-amber" onclick="sub(6,'CVT{L0G_C0RR3LAT10N_4C3}',100)">SUBMIT FLAG</button>
+    </div>
+    <div class="fb" id="fb6"></div>
+    <div class="hint-box" id="h6">🔍 Answer all 3 correlation questions correctly, then decode <code>PIG{Y0T_P0EE3YNG10A_4P3}</code> with ROT13. ROT13 shifts each letter by 13 positions.</div>
+    <div class="badge" id="ba6"><div class="badge-ico">🔗</div><div class="badge-txt">CORRELATION ACE</div></div>
+  </div>
+</div>
+
+<!-- CARD 7 -->
+<div class="card" id="card7">
+  <div class="card-head" onclick="tog(7)">
+    <div class="card-icon">🖥️</div>
+    <div class="card-title">
+      <h3>Challenge 7 — SIEM Query Builder</h3>
+      <div class="card-meta">SIEM · Query Language · Splunk/KQL Logic · 100 PTS · <span class="tag tag-a">ADVANCED</span></div>
+    </div>
+    <div class="card-pts">100 PTS</div>
+    <div class="card-status" id="st7">✗</div>
+    <div class="card-chev" id="ch7">▼</div>
+  </div>
+  <div class="card-body" id="cb7">
+    <div class="desc">The SOC Manager asks you to write a SIEM query that will detect the attack pattern observed in Challenge 6. You must write the correct query logic to (1) find all domain controller logon events using explicit credentials, (2) correlate with outbound HTTP from the same host within 30 seconds, and (3) filter out known-good service accounts. Use the SIEM Query Simulator below.</div>
+    <div class="ibox">📋 <strong>Query Requirements:</strong><br>
+• Source: Windows Security Event Log + Firewall Log<br>
+• Target host pattern: <code>SRV-NEXADC*</code><br>
+• Event IDs: 4648 (explicit creds) + 4624 (logon type 10)<br>
+• Correlate with: outbound TCP/80 within 30s from same src_ip<br>
+• Exclude: service accounts matching <code>svc_*</code><br>
+• Return: src_ip, account, dest_ip, timestamp</div>
+    <div class="wb">
+      <h4>🖥️ SIEM Query Simulator — Select the correct query</h4>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:10px;">Which query correctly implements all 5 requirements above?</p>
+      <div style="display:flex;flex-direction:column;gap:8px;" id="siemOpts">
+        <button class="qopt" style="text-align:left;font-size:0.68rem;white-space:pre-wrap;" onclick="siemAns(this,'w')">index=windows EventCode=4624 host=SRV-NEXADC*
+| join src_ip [search index=firewall dest_port=80]
+| table src_ip, account, dest_ip, _time</button>
+        <button class="qopt" style="text-align:left;font-size:0.68rem;white-space:pre-wrap;" onclick="siemAns(this,'r')">index=windows (EventCode=4648 OR EventCode=4624) LogonType=10 host=SRV-NEXADC*
+| where NOT match(account,"svc_.*")
+| join type=inner src_ip [
+    search index=firewall dest_port=80 action=allow
+    | where _time &gt;= relative_time(earliest,"-30s")
+  ]
+| table _time, src_ip, account, dest_ip</button>
+        <button class="qopt" style="text-align:left;font-size:0.68rem;white-space:pre-wrap;" onclick="siemAns(this,'w')">index=firewall dest_port=80
+| lookup windows_events EventCode=4624
+| where host="SRV-NEXADC01"
+| stats count by src_ip</button>
+        <button class="qopt" style="text-align:left;font-size:0.68rem;white-space:pre-wrap;" onclick="siemAns(this,'w')">index=windows EventCode=4648 host=SRV*
+| join dest_ip [search index=firewall]
+| search NOT account=svc_backup
+| head 100</button>
+      </div>
+      <div id="siemResult" style="display:none;margin-top:12px;font-family:'JetBrains Mono',monospace;font-size:0.76rem;padding:12px;border-radius:3px;line-height:1.8;"></div>
+    </div>
+    <div class="flag-row">
+      <input class="inp flag-inp" id="f7" placeholder="CVT{...}" autocomplete="off" spellcheck="false">
+      <button class="btn btn-muted" onclick="hint('h7')">💡 HINT</button>
+      <button class="btn btn-amber" onclick="sub(7,'CVT{S1EM_QUER7_M4ST3R}',100)">SUBMIT FLAG</button>
+    </div>
+    <div class="fb" id="fb7"></div>
+    <div class="hint-box" id="h7">🔍 The correct query must: use OR for both event codes, specify LogonType=10, exclude service accounts with NOT match(), do an inner join with the firewall log with a 30s time window, and return the correct fields. Only one option meets ALL criteria.</div>
+    <div class="badge" id="ba7"><div class="badge-ico">🖥️</div><div class="badge-txt">SIEM QUERY MASTER</div></div>
+  </div>
+</div>
+
+<div class="divider"><span>// MODULE 04 — THREAT HUNTING //</span></div>
+
+<!-- ===================== MODULE 4: THREAT HUNTING ===================== -->
+<div class="sec-head">
+  <div class="sec-num">04</div>
+  <div class="sec-info">
+    <h2>🔭 Threat Hunting &amp; Behavioural Analysis</h2>
+    <p>// lateral movement · c2 identification · behavioural iocs //</p>
+  </div>
+  <div class="diff diff-hard">HARD</div>
+</div>
+
+<!-- CARD 8 -->
+<div class="card" id="card8">
+  <div class="card-head" onclick="tog(8)">
+    <div class="card-icon">🦀</div>
+    <div class="card-title">
+      <h3>Challenge 8 — Lateral Movement Detection</h3>
+      <div class="card-meta">Threat Hunting · Lateral Movement · Windows Event Analysis · 110 PTS · <span class="tag tag-a">ADVANCED</span></div>
+    </div>
+    <div class="card-pts">110 PTS</div>
+    <div class="card-status" id="st8">✗</div>
+    <div class="card-chev" id="ch8">▼</div>
+  </div>
+  <div class="card-body" id="cb8">
+    <div class="desc">You are hunting for lateral movement across the NEXACORP Windows environment. The attacker used <strong>Pass-the-Hash (PtH)</strong> combined with <strong>WMI remote execution</strong> to move from the compromised DC to 3 other hosts. Examine the Windows Security Event logs and identify which hosts were compromised, what technique was used, and what the attacker ran on each host. Then answer the analysis questions to unlock the flag.</div>
+    <div style="background:#000;border:1px solid var(--border);border-radius:4px;padding:12px 14px;margin:12px 0;font-family:'JetBrains Mono',monospace;font-size:0.68rem;line-height:1.8;max-height:320px;overflow-y:auto;">
+<div class="log"><span class="log-ts">10:14:31</span><span class="log-sev-W">4648</span><span class="log-host">SRV-NEXADC01</span><span class="log-msg">Logon attempt with explicit credentials. Target: FILESVR-02. Account: NEXACORP\Administrator. Process: C:\Windows\System32\wbem\WmiPrvSE.exe</span></div>
+<div class="log"><span class="log-ts">10:14:35</span><span class="log-sev-I">4624</span><span class="log-host">FILESVR-02</span><span class="log-msg">Successful logon. Account: NEXACORP\Administrator. LogonType: 3 (Network). Source: 10.0.1.22. Auth: NTLM. NTLMv2 hash used (no cleartext password)</span></div>
+<div class="log"><span class="log-ts">10:14:37</span><span class="log-sev-W">4688</span><span class="log-host">FILESVR-02</span><span class="log-msg">New process: cmd.exe. Parent: WmiPrvSE.exe. CommandLine: cmd.exe /c whoami &amp;&amp; ipconfig &amp;&amp; net user /domain</span></div>
+<div class="log"><span class="log-ts">10:14:41</span><span class="log-sev-I">4624</span><span class="log-host">WKSTN-FINANCE-03</span><span class="log-msg">Successful logon. Account: NEXACORP\Administrator. LogonType: 3. Source: 10.0.1.22. Auth: NTLM. NTLMv2 hash used</span></div>
+<div class="log"><span class="log-ts">10:14:44</span><span class="log-sev-W">4688</span><span class="log-host">WKSTN-FINANCE-03</span><span class="log-msg">New process: powershell.exe. Parent: WmiPrvSE.exe. CommandLine: powershell -enc SW52b2tlLVdlYlJlcXVlc3QgaHR0cHM6Ly9iYWQtYWN0b3IucnUvc3RhZ2Uy</span></div>
+<div class="log"><span class="log-ts">10:14:48</span><span class="log-sev-C">4776</span><span class="log-host">SRV-NEXADC01</span><span class="log-msg">DC attempted to validate credentials. Account: NEXACORP\svc_backup. Source: 10.0.4.88. Status: 0xC000006A (wrong password) — possible hash spray</span></div>
+<div class="log"><span class="log-ts">10:14:52</span><span class="log-sev-I">4624</span><span class="log-host">DEVSVR-BUILD01</span><span class="log-msg">Successful logon. Account: NEXACORP\Administrator. LogonType: 3. Source: 10.0.1.22. Auth: NTLM. NTLMv2 hash used</span></div>
+<div class="log"><span class="log-ts">10:14:55</span><span class="log-sev-W">4688</span><span class="log-host">DEVSVR-BUILD01</span><span class="log-msg">New process: reg.exe. Parent: WmiPrvSE.exe. CommandLine: reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run /v Update /t REG_SZ /d C:\ProgramData\update.exe /f</span></div>
+<div class="log"><span class="log-ts">10:15:02</span><span class="log-sev-C">1102</span><span class="log-host">DEVSVR-BUILD01</span><span class="log-msg">Audit log cleared. Subject: NEXACORP\Administrator — Anti-forensics indicator</span></div>
+    </div>
+    <div class="wb">
+      <h4>🦀 Lateral Movement Analysis</h4>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:8px;">Q1. What lateral movement technique was primarily used?</p>
+      <div class="quiz-grid" id="q8a">
+        <button class="qopt" onclick="qa('q8a',this,'w')">PsExec over SMB</button>
+        <button class="qopt" onclick="qa('q8a',this,'r')">Pass-the-Hash via WMI remote execution</button>
+        <button class="qopt" onclick="qa('q8a',this,'w')">RDP with stolen credentials</button>
+        <button class="qopt" onclick="qa('q8a',this,'w')">SSH lateral movement</button>
+      </div>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin:10px 0 6px;">Q2. How many hosts were accessed via lateral movement (excluding the source DC)?</p>
+      <div class="quiz-grid" id="q8b">
+        <button class="qopt" onclick="qa('q8b',this,'w')">1 host</button>
+        <button class="qopt" onclick="qa('q8b',this,'w')">2 hosts</button>
+        <button class="qopt" onclick="qa('q8b',this,'r')">3 hosts</button>
+        <button class="qopt" onclick="qa('q8b',this,'w')">4 hosts</button>
+      </div>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin:10px 0 6px;">Q3. Event 1102 on DEVSVR-BUILD01 indicates what attacker behaviour?</p>
+      <div class="quiz-grid" id="q8c">
+        <button class="qopt" onclick="qa('q8c',this,'w')">Privilege escalation</button>
+        <button class="qopt" onclick="qa('q8c',this,'w')">Data staging for exfiltration</button>
+        <button class="qopt" onclick="qa('q8c',this,'r')">Anti-forensics / Log clearing (Defence Evasion)</button>
+        <button class="qopt" onclick="qa('q8c',this,'w')">Credential harvesting</button>
+      </div>
+      <div id="q8exp" style="display:none;margin-top:10px;"></div>
+    </div>
+    <div class="wb">
+      <h4>🔧 Decode the PowerShell Command on WKSTN-FINANCE-03</h4>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:8px;">Decode the Base64 command to understand what the attacker ran:</p>
+      <textarea id="b64in8" style="width:100%;background:rgba(0,0,0,0.5);border:1px solid var(--border2);border-radius:3px;padding:9px;font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--amber);resize:none;height:42px;outline:none;" spellcheck="false" placeholder="Paste the -enc value here..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <button class="btn btn-cyan" onclick="dec64('b64in8','b64out8')">▶ DECODE BASE64</button>
+        <button class="btn btn-muted" onclick="document.getElementById('b64in8').value='SW52b2tlLVdlYlJlcXVlc3QgaHR0cHM6Ly9iYWQtYWN0b3IucnUvc3RhZ2Uy';dec64('b64in8','b64out8')">AUTO-FILL</button>
+      </div>
+      <div class="out" id="b64out8">// decoded PowerShell command //</div>
+    </div>
+    <div class="flag-row">
+      <input class="inp flag-inp" id="f8" placeholder="CVT{...}" autocomplete="off" spellcheck="false">
+      <button class="btn btn-muted" onclick="hint('h8')">💡 HINT</button>
+      <button class="btn btn-amber" onclick="sub(8,'CVT{TH3_L4T3R4L_M0V3R}',110)">SUBMIT FLAG</button>
+    </div>
+    <div class="fb" id="fb8"></div>
+    <div class="hint-box" id="h8">🔍 Answer all 3 quiz questions correctly. The key tells you: NTLM auth + WmiPrvSE.exe as parent process = Pass-the-Hash via WMI. Count the unique destination hosts that received 4624 LogonType 3 events from 10.0.1.22. Event 1102 = audit log cleared = defence evasion.</div>
+    <div class="badge" id="ba8"><div class="badge-ico">🦀</div><div class="badge-txt">LATERAL MOVEMENT HUNTER</div></div>
+  </div>
+</div>
+
+<!-- CARD 9 -->
+<div class="card" id="card9">
+  <div class="card-head" onclick="tog(9)">
+    <div class="card-icon">☠️</div>
+    <div class="card-title">
+      <h3>Challenge 9 — C2 Framework Identification</h3>
+      <div class="card-meta">C2 Analysis · Beacon Profiling · Framework ID · 110 PTS · <span class="tag tag-a">ADVANCED</span></div>
+    </div>
+    <div class="card-pts">110 PTS</div>
+    <div class="card-status" id="st9">✗</div>
+    <div class="card-chev" id="ch9">▼</div>
+  </div>
+  <div class="card-body" id="cb9">
+    <div class="desc">Network monitoring captured C2 beacon traffic. By analysing the <strong>beacon interval, jitter, HTTP profile, User-Agent, and malleable C2 indicators</strong>, you must identify the C2 framework. The ciphertext flag is Caesar-shifted by 13 positions. Decode it after identifying the framework.</div>
+    <div class="term">
+      <div class="term-bar"><div class="td" style="background:#ff5f56"></div><div class="td" style="background:#ffbd2e"></div><div class="td" style="background:#27c93f"></div><div class="term-title">C2 BEACON PROFILE ANALYSIS — netflow capture</div></div>
+      <div class="term-body"><span class="tc">## BEACON INTERVAL ANALYSIS (10:14:22 — 10:27:00)</span>
+<span class="tc">Intervals (seconds): 60.02, 59.97, 60.14, 59.88, 60.31, 59.76, 60.08, 60.22</span>
+<span class="tc">Mean: 60.04s | Jitter: ~5% | Pattern: REGULAR with slight randomisation</span>
+<span class="tc"></span>
+<span class="tc">## HTTP REQUEST PROFILE</span>
+<span class="tk">GET</span> /jquery-3.3.1.min.js <span class="tv">HTTP/1.1</span>
+<span class="tc">Host:</span> metrics.nexa-cdn.com
+<span class="tc">User-Agent:</span> <span class="tw">Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 6.1; WOW64; Trident/5.0)</span>
+<span class="tc">Accept:</span> text/javascript, application/javascript
+<span class="tc">Referer:</span> http://metrics.nexa-cdn.com/
+<span class="tc">Cookie:</span> <span class="tw">__cfduid=AbCdEfGhIjKlMnOpQrStUvWx...</span>  <span class="tc">(data channel)</span>
+
+<span class="tc">## RESPONSE PROFILE</span>
+<span class="tv">HTTP/1.1 200 OK</span>
+<span class="tc">Content-Type:</span> application/javascript
+<span class="tc">Content-Length: 84320</span>
+<span class="tc">X-Powered-By:</span> <span class="te">Express</span>
+<span class="tc">Body: /*! jQuery v3.3.1 */</span> <span class="te">[PREPENDED JUNK — actual payload in body after marker]</span>
+
+<span class="tc">## IOC SUMMARY</span>
+<span class="tc">Mutex:      Global\{3F2504E0-4F89-11D3-9A0C-0305E82C3301}</span>
+<span class="tc">Named Pipe: \\.\pipe\MSSE-1337-server</span>
+<span class="tc">Injection:  VirtualAllocEx + WriteProcessMemory + CreateRemoteThread</span>
+<span class="tc">Stage:      Reflective DLL injection via PowerShell</span>
+<span class="tc">Sleep mask: Enabled (encrypted in-memory beacon)</span>
+<span class="tc">Profile:    jquery-c2.profile (malleable C2)</span></div>
+    </div>
+    <div class="wb">
+      <h4>☠️ C2 Framework Identification</h4>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:8px;">Based on all IOCs, which C2 framework is this?</p>
+      <div class="quiz-grid" id="q9fw">
+        <button class="qopt" onclick="qa('q9fw',this,'w')">Metasploit Meterpreter</button>
+        <button class="qopt" onclick="qa('q9fw',this,'r')">Cobalt Strike (Malleable C2)</button>
+        <button class="qopt" onclick="qa('q9fw',this,'w')">Empire / PowerShell Empire</button>
+        <button class="qopt" onclick="qa('q9fw',this,'w')">Covenant C2</button>
+      </div>
+      <div id="q9exp" style="display:none;margin-top:10px;"></div>
+    </div>
+    <div class="wb">
+      <h4>🔧 Caesar Cipher Decoder (Shift 13 = ROT13)</h4>
+      <div class="ibox" style="font-size:0.82rem;color:var(--amber);">Ciphertext: <strong>PIG{P2_SE4Z3J0EX_1Q3AG1S13Q}</strong></div>
+      <textarea id="caes9" style="width:100%;background:rgba(0,0,0,0.5);border:1px solid var(--border2);border-radius:3px;padding:9px;font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--amber);resize:none;height:42px;outline:none;" spellcheck="false" placeholder="Paste ciphertext here..."></textarea>
+      <div class="wb-row" style="margin-top:8px;">
+        <label>Shift:</label>
+        <input type="number" id="shift9" value="13" min="1" max="25">
+        <button class="btn btn-cyan" onclick="applyCaesar('caes9','caesout9','shift9')">▶ DECODE</button>
+        <button class="btn btn-muted" onclick="document.getElementById('caes9').value='PIG{P2_SE4Z3J0EX_1Q3AG1S13Q}';document.getElementById('shift9').value=13;applyCaesar('caes9','caesout9','shift9')">AUTO-FILL</button>
+      </div>
+      <div class="out" id="caesout9">// Caesar decoded output //</div>
+    </div>
+    <div class="flag-row">
+      <input class="inp flag-inp" id="f9" placeholder="CVT{...}" autocomplete="off" spellcheck="false">
+      <button class="btn btn-muted" onclick="hint('h9')">💡 HINT</button>
+      <button class="btn btn-amber" onclick="sub(9,'CVT{C2_FR4M3W0RK_1D3NT1F13D}',110)">SUBMIT FLAG</button>
+    </div>
+    <div class="fb" id="fb9"></div>
+    <div class="hint-box" id="h9">🔍 Key Cobalt Strike IOCs: malleable C2 profile, jquery profile name, MSIE user agent, named pipe MSSE-*, reflective DLL injection, sleep mask, mutex format. Apply Caesar shift 13 (same as ROT13) to the ciphertext.</div>
+    <div class="badge" id="ba9"><div class="badge-ico">☠️</div><div class="badge-txt">C2 FRAMEWORK HUNTER</div></div>
+  </div>
+</div>
+
+<!-- CARD 10 -->
+<div class="card" id="card10">
+  <div class="card-head" onclick="tog(10)">
+    <div class="card-icon">📤</div>
+    <div class="card-title">
+      <h3>Challenge 10 — Data Exfiltration Detection</h3>
+      <div class="card-meta">DLP · Exfil Detection · Netflow Analysis · 110 PTS · <span class="tag tag-a">ADVANCED</span></div>
+    </div>
+    <div class="card-pts">110 PTS</div>
+    <div class="card-status" id="st10">✗</div>
+    <div class="card-chev" id="ch10">▼</div>
+  </div>
+  <div class="card-body" id="cb10">
+    <div class="desc">Netflow data shows anomalous outbound traffic over 12 minutes. As the analyst, you must: (1) calculate the data exfiltration rate, (2) identify the exfiltration technique used, (3) determine which detection rule would have caught it earlier. Answer the questions correctly and the flag is unlocked in the analysis output.</div>
+    <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th>TIME (UTC)</th><th>SRC IP</th><th>SRC PORT</th><th>DST IP</th><th>DST PORT</th><th>PROTO</th><th>BYTES OUT</th><th>BYTES IN</th><th>FLAGS</th></tr></thead>
+      <tbody>
+        <tr><td>10:15:01</td><td>10.0.3.15</td><td>54231</td><td>45.77.100.20</td><td>443</td><td>TCP</td><td>214,748,364</td><td>1,024</td><td>SYN,ACK</td></tr>
+        <tr><td>10:16:00</td><td>10.0.3.15</td><td>54231</td><td>45.77.100.20</td><td>443</td><td>TCP</td><td>214,748,364</td><td>512</td><td>ACK</td></tr>
+        <tr><td>10:17:00</td><td>10.0.3.15</td><td>54231</td><td>45.77.100.20</td><td>443</td><td>TCP</td><td>214,748,364</td><td>512</td><td>ACK</td></tr>
+        <tr><td>10:18:00</td><td>10.0.3.15</td><td>54231</td><td>45.77.100.20</td><td>443</td><td>TCP</td><td>214,748,364</td><td>512</td><td>ACK</td></tr>
+        <tr><td>10:19:00</td><td>10.0.3.15</td><td>54231</td><td>45.77.100.20</td><td>443</td><td>TCP</td><td>214,748,364</td><td>512</td><td>ACK</td></tr>
+        <tr><td>10:20:00</td><td>10.0.3.15</td><td>54231</td><td>45.77.100.20</td><td>443</td><td>TCP</td><td>214,748,364</td><td>512</td><td>ACK</td></tr>
+        <tr><td>10:21:00</td><td>10.0.3.15</td><td>54231</td><td>45.77.100.20</td><td>443</td><td>TCP</td><td>214,748,364</td><td>512</td><td>ACK</td></tr>
+        <tr><td>10:22:00</td><td>10.0.3.15</td><td>54231</td><td>45.77.100.20</td><td>443</td><td>TCP</td><td>214,748,364</td><td>512</td><td>ACK</td></tr>
+        <tr><td>10:23:00</td><td>10.0.3.15</td><td>54231</td><td>45.77.100.20</td><td>443</td><td>TCP</td><td>214,748,364</td><td>512</td><td>ACK</td></tr>
+        <tr><td>10:24:00</td><td>10.0.3.15</td><td>54231</td><td>45.77.100.20</td><td>443</td><td>TCP</td><td>214,748,364</td><td>512</td><td>ACK</td></tr>
+        <tr><td>10:27:01</td><td>10.0.3.15</td><td>54231</td><td>45.77.100.20</td><td>443</td><td>TCP</td><td>214,748,364</td><td>1,024</td><td>FIN,ACK</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="wb">
+      <h4>📊 Exfil Calculator &amp; Analysis</h4>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:8px;">Q1. Total bytes exfiltrated = 11 flows × 214,748,364 bytes. What is the total in GB (approx)?</p>
+      <div class="quiz-grid" id="q10a">
+        <button class="qopt" onclick="qa('q10a',this,'w')">1.1 GB</button>
+        <button class="qopt" onclick="qa('q10a',this,'r')">2.2 GB</button>
+        <button class="qopt" onclick="qa('q10a',this,'w')">4.4 GB</button>
+        <button class="qopt" onclick="qa('q10a',this,'w')">550 MB</button>
+      </div>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin:10px 0 6px;">Q2. The asymmetric ratio (high bytes out, minimal bytes in) over TCP/443 indicates what technique?</p>
+      <div class="quiz-grid" id="q10b">
+        <button class="qopt" onclick="qa('q10b',this,'w')">DNS Tunneling</button>
+        <button class="qopt" onclick="qa('q10b',this,'w')">ICMP Exfiltration</button>
+        <button class="qopt" onclick="qa('q10b',this,'r')">HTTPS Exfiltration (encrypted outbound bulk transfer)</button>
+        <button class="qopt" onclick="qa('q10b',this,'w')">FTP Data Channel</button>
+      </div>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin:10px 0 6px;">Q3. Which detection rule configuration would BEST catch this earlier?</p>
+      <div class="quiz-grid" id="q10c">
+        <button class="qopt" onclick="qa('q10c',this,'w')">Alert on any outbound TCP/443</button>
+        <button class="qopt" onclick="qa('q10c',this,'w')">Block all traffic to foreign IPs</button>
+        <button class="qopt" onclick="qa('q10c',this,'r')">Alert when outbound bytes to single external IP exceed 500MB within 15 minutes from a non-server workstation</button>
+        <button class="qopt" onclick="qa('q10c',this,'w')">Alert on Tor exit node connections only</button>
+      </div>
+      <div id="q10exp" style="display:none;margin-top:10px;"></div>
+    </div>
+    <div class="flag-row">
+      <input class="inp flag-inp" id="f10" placeholder="CVT{...}" autocomplete="off" spellcheck="false">
+      <button class="btn btn-muted" onclick="hint('h10')">💡 HINT</button>
+      <button class="btn btn-amber" onclick="sub(10,'CVT{EXF1LTR4T10N_D3T3CT3D}',110)">SUBMIT FLAG</button>
+    </div>
+    <div class="fb" id="fb10"></div>
+    <div class="hint-box" id="h10">🔍 Q1: 11 × 214,748,364 = 2,362,232,004 bytes ÷ 1,073,741,824 ≈ 2.2 GB. Q2: TCP/443 with huge outbound, tiny inbound = HTTPS exfil. Q3: The best rule is volume-based threshold on non-server workstations — specific and actionable without creating too many FPs.</div>
+    <div class="badge" id="ba10"><div class="badge-ico">📤</div><div class="badge-txt">EXFIL DETECTOR</div></div>
+  </div>
+</div>
+
+<div class="divider"><span>// MODULE 05 — MALWARE &amp; YARA //</span></div>
+
+<!-- ===================== MODULE 5: MALWARE / YARA ===================== -->
+<div class="sec-head">
+  <div class="sec-num">05</div>
+  <div class="sec-info">
+    <h2>🦠 Malware Analysis &amp; YARA Rules</h2>
+    <p>// static analysis · yara rule writing · ioc extraction //</p>
+  </div>
+  <div class="diff diff-exp">EXPERT</div>
+</div>
+
+<!-- CARD 11 -->
+<div class="card" id="card11">
+  <div class="card-head" onclick="tog(11)">
+    <div class="card-icon">📝</div>
+    <div class="card-title">
+      <h3>Challenge 11 — Write &amp; Validate a YARA Rule</h3>
+      <div class="card-meta">YARA · Malware Detection · Signature Writing · 120 PTS · <span class="tag tag-a">EXPERT</span></div>
+    </div>
+    <div class="card-pts">120 PTS</div>
+    <div class="card-status" id="st11">✗</div>
+    <div class="card-chev" id="ch11">▼</div>
+  </div>
+  <div class="card-body" id="cb11">
+    <div class="desc">Static analysis of <code>system_update64.exe</code> revealed distinct strings and byte patterns. You must write a YARA rule that correctly matches this Cobalt Strike beacon while minimising false positives. Select the correct, complete YARA rule from the options below. A Base64-encoded flag is revealed when the correct rule is selected.</div>
+    <div class="term">
+      <div class="term-bar"><div class="td" style="background:#ff5f56"></div><div class="td" style="background:#ffbd2e"></div><div class="td" style="background:#27c93f"></div><div class="term-title">STATIC ANALYSIS OUTPUT — strings + hex patterns</div></div>
+      <div class="term-body"><span class="tc">## Strings of interest (printable, >6 chars):</span>
+<span class="tv">  ReflectiveLoader</span>          <span class="tc"># Reflective DLL injection</span>
+<span class="tv">  beacon.dll</span>                 <span class="tc"># Cobalt Strike beacon DLL name</span>
+<span class="tv">  MSSE-1337-server</span>           <span class="tc"># Named pipe</span>
+<span class="tv">  WinHttpOpen</span>                <span class="tc"># WinHTTP API</span>
+<span class="tv">  VirtualAllocEx</span>             <span class="tc"># Process injection API</span>
+<span class="tv">  WriteProcessMemory</span>         <span class="tc"># Process injection API</span>
+<span class="tv">  This program cannot be run in DOS mode</span>
+<span class="tv">  .rdata .text .reloc</span>
+<span class="tc"></span>
+<span class="tc">## Hex patterns (first 16 bytes of payload section):</span>
+<span class="tw">  FC 48 83 E4 F0 E8</span>         <span class="tc"># Classic x64 shellcode stub</span>
+<span class="tw">  4D 5A 90 00</span>               <span class="tc"># MZ header (PE file)</span>
+<span class="tc"></span>
+<span class="tc">## Import hash (imphash): 4d44d1c7de0f9a21e79da7c50cb6afb3</span>
+<span class="tc">## PE timestamp:          0x60A2B3C4 (Compiled: May 2021, likely fake)</span></div>
+    </div>
+    <div class="wb">
+      <h4>📝 YARA Rule Selector</h4>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:10px;">Select the most accurate and complete YARA rule for this malware:</p>
+      <div style="display:flex;flex-direction:column;gap:10px;" id="yaraOpts">
+        <button class="qopt" style="text-align:left;font-size:0.67rem;white-space:pre-wrap;padding:12px;" onclick="yaraAns(this,'w')">rule CobaltStrike_Generic {
+  strings:
+    $s1 = "beacon"
+  condition:
+    $s1
+}</button>
+        <button class="qopt" style="text-align:left;font-size:0.67rem;white-space:pre-wrap;padding:12px;" onclick="yaraAns(this,'w')">rule CobaltStrike_Beacon {
+  meta:
+    description = "Detects CS"
+  strings:
+    $mz = { 4D 5A }
+    $s1 = "ReflectiveLoader"
+  condition:
+    $mz at 0 and $s1
+}</button>
+        <button class="qopt" style="text-align:left;font-size:0.67rem;white-space:pre-wrap;padding:12px;" onclick="yaraAns(this,'r')">rule CobaltStrike_Beacon_Stage2 {
+  meta:
+    description = "Detects Cobalt Strike Stage 2 Beacon"
+    author      = "Cybervast SOC"
+    date        = "2024-11-01"
+    reference   = "ALT-004, SHA256:e3b0c44..."
+  strings:
+    $mz         = { 4D 5A 90 00 }
+    $shellcode  = { FC 48 83 E4 F0 E8 }
+    $s1         = "ReflectiveLoader" nocase
+    $s2         = "beacon.dll" nocase
+    $s3         = "MSSE-1337-server"
+    $pipe_re    = /MSSE-\d{4}-server/ wide
+    $inject1    = "VirtualAllocEx"
+    $inject2    = "WriteProcessMemory"
+  condition:
+    uint16(0) == 0x5A4D and
+    filesize &lt; 2MB and
+    $shellcode and
+    2 of ($s1, $s2, $s3) and
+    all of ($inject*)
+}</button>
+        <button class="qopt" style="text-align:left;font-size:0.67px;white-space:pre-wrap;padding:12px;font-size:0.67rem;" onclick="yaraAns(this,'w')">rule Suspicious_PE {
+  strings:
+    $a = "VirtualAllocEx"
+    $b = "WriteProcessMemory"
+    $c = "WinHttpOpen"
+  condition:
+    any of them
+}</button>
+      </div>
+      <div id="yaraResult" style="display:none;margin-top:12px;font-family:'JetBrains Mono',monospace;font-size:0.76rem;padding:12px;border-radius:3px;line-height:1.8;"></div>
+    </div>
+    <div class="wb">
+      <h4>🔧 Base64 Decoder — Decode the flag</h4>
+      <textarea id="b64in11" style="width:100%;background:rgba(0,0,0,0.5);border:1px solid var(--border2);border-radius:3px;padding:9px;font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--amber);resize:none;height:42px;outline:none;" spellcheck="false" placeholder="Paste Base64 string revealed by correct YARA selection..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <button class="btn btn-cyan" onclick="dec64('b64in11','b64out11')">▶ DECODE</button>
+      </div>
+      <div class="out" id="b64out11">// decoded flag //</div>
+    </div>
+    <div class="flag-row">
+      <input class="inp flag-inp" id="f11" placeholder="CVT{...}" autocomplete="off" spellcheck="false">
+      <button class="btn btn-muted" onclick="hint('h11')">💡 HINT</button>
+      <button class="btn btn-amber" onclick="sub(11,'CVT{YARA_RUL3_WRIT3R}',120)">SUBMIT FLAG</button>
+    </div>
+    <div class="fb" id="fb11"></div>
+    <div class="hint-box" id="h11">🔍 The best YARA rule: checks MZ header at offset 0, verifies filesize, matches the specific shellcode stub, requires 2 of 3 beacon strings, AND requires both injection APIs. Too broad = FPs; too narrow = misses variants. Option 3 is precise and complete.</div>
+    <div class="badge" id="ba11"><div class="badge-ico">📝</div><div class="badge-txt">YARA RULE AUTHOR</div></div>
+  </div>
+</div>
+
+<div class="divider"><span>// MODULE 06 — MITRE ATT&amp;CK &amp; IR //</span></div>
+
+<!-- ===================== MODULE 6: MITRE + IR ===================== -->
+<div class="sec-head">
+  <div class="sec-num">06</div>
+  <div class="sec-info">
+    <h2>🗺️ MITRE ATT&amp;CK Mapping &amp; Incident Response</h2>
+    <p>// technique mapping · ioc documentation · playbook execution //</p>
+  </div>
+  <div class="diff diff-exp">EXPERT</div>
+</div>
+
+<!-- CARD 12 -->
+<div class="card" id="card12">
+  <div class="card-head" onclick="tog(12)">
+    <div class="card-icon">🗺️</div>
+    <div class="card-title">
+      <h3>Challenge 12 — Full ATT&amp;CK Kill Chain Mapping</h3>
+      <div class="card-meta">MITRE ATT&CK · Technique Mapping · Kill Chain · 120 PTS · <span class="tag tag-a">EXPERT</span></div>
+    </div>
+    <div class="card-pts">120 PTS</div>
+    <div class="card-status" id="st12">✗</div>
+    <div class="card-chev" id="ch12">▼</div>
+  </div>
+  <div class="card-body" id="cb12">
+    <div class="desc">Map each observed attack behaviour to the correct MITRE ATT&amp;CK technique ID and tactic. Get all 8 mappings correct to unlock the flag. This challenges your ability to translate raw observations into structured threat intelligence — a core SOC Tier 2/3 skill.</div>
+    <div class="wb">
+      <h4>🗺️ ATT&amp;CK Mapping Exercise</h4>
+      <div id="attackMap" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div id="attackResult" style="display:none;margin-top:12px;font-family:'JetBrains Mono',monospace;font-size:0.76rem;padding:12px;border-radius:3px;line-height:1.8;"></div>
+      <button class="btn btn-cyan" style="margin-top:12px;" onclick="checkAttack()">▶ SUBMIT MAPPINGS</button>
+    </div>
+    <div class="flag-row">
+      <input class="inp flag-inp" id="f12" placeholder="CVT{...}" autocomplete="off" spellcheck="false">
+      <button class="btn btn-muted" onclick="hint('h12')">💡 HINT</button>
+      <button class="btn btn-amber" onclick="sub(12,'CVT{MITR3_ATT4CK_M4PP3D}',120)">SUBMIT FLAG</button>
+    </div>
+    <div class="fb" id="fb12"></div>
+    <div class="hint-box" id="h12">🔍 Key mappings: SSH brute force = T1110.001 (Credential Access), Mimikatz = T1003.001 (OS Credential Dumping - LSASS), PowerShell -enc = T1059.001 (Command & Scripting), Scheduled task = T1053.005, WMI lateral movement = T1021.006, Service install = T1543.003, Log clearing = T1070.001, HTTPS exfil = T1041.</div>
+    <div class="badge" id="ba12"><div class="badge-ico">🗺️</div><div class="badge-txt">ATT&amp;CK MAPPER</div></div>
+  </div>
+</div>
+
+<!-- CARD 13 -->
+<div class="card" id="card13">
+  <div class="card-head" onclick="tog(13)">
+    <div class="card-icon">📋</div>
+    <div class="card-title">
+      <h3>Challenge 13 — IR Playbook Execution</h3>
+      <div class="card-meta">Incident Response · Containment · Eradication · 120 PTS · <span class="tag tag-a">EXPERT</span></div>
+    </div>
+    <div class="card-pts">120 PTS</div>
+    <div class="card-status" id="st13">✗</div>
+    <div class="card-chev" id="ch13">▼</div>
+  </div>
+  <div class="card-body" id="cb13">
+    <div class="desc">The incident is confirmed. You are now executing the IR playbook for a <strong>credential-dumping + lateral movement + data exfiltration</strong> incident. The playbook has 10 steps but they are out of order. <strong>Arrange them in the correct IR sequence</strong> and submit the correct ordering to unlock the flag.</div>
+    <div class="wb">
+      <h4>📋 IR Playbook — Sequence the Steps Correctly</h4>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:10px;">Select the correct position (1–10) for each step. No duplicates. The order follows: Preparation → Detection → Containment → Eradication → Recovery → Post-Incident.</p>
+      <div id="irbuild" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <button class="btn btn-cyan" style="margin-top:12px;" onclick="checkIR()">▶ VALIDATE SEQUENCE</button>
+      <div id="irResult" style="display:none;margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:0.76rem;padding:12px;border-radius:3px;line-height:1.8;"></div>
+    </div>
+    <div class="flag-row">
+      <input class="inp flag-inp" id="f13" placeholder="CVT{...}" autocomplete="off" spellcheck="false">
+      <button class="btn btn-muted" onclick="hint('h13')">💡 HINT</button>
+      <button class="btn btn-amber" onclick="sub(13,'CVT{1R_PL4YB00K_3X3CUT3D}',120)">SUBMIT FLAG</button>
+    </div>
+    <div class="fb" id="fb13"></div>
+    <div class="hint-box" id="h13">🔍 Correct order: 1=Isolate compromised hosts, 2=Preserve evidence/memory dumps, 3=Reset compromised accounts, 4=Block C2 IPs/domains at firewall, 5=Scan all hosts with updated signatures, 6=Remove persistence mechanisms, 7=Patch exploited vulnerability, 8=Restore from clean backups, 9=Re-enable systems after verification, 10=Write incident report and lessons learned.</div>
+    <div class="badge" id="ba13"><div class="badge-ico">📋</div><div class="badge-txt">IR PLAYBOOK EXECUTOR</div></div>
+  </div>
+</div>
+
+<div class="divider"><span>// MODULE 07 — FINAL BOSS //</span></div>
+
+<!-- ===================== MODULE 7: FINAL BOSS ===================== -->
+<div class="sec-head">
+  <div class="sec-num">07</div>
+  <div class="sec-info">
+    <h2>👁️ Threat Intelligence &amp; Final Challenges</h2>
+    <p>// thermal hunting · multi-layer crypto · soc legend //</p>
+  </div>
+  <div class="diff diff-exp">EXPERT</div>
+</div>
+
+<!-- CARD 14 -->
+<div class="card" id="card14">
+  <div class="card-head" onclick="tog(14)">
+    <div class="card-icon">🌡️</div>
+    <div class="card-title">
+      <h3>Challenge 14 — Threat Hunting: The Thermal Hunter</h3>
+      <div class="card-meta">Threat Hunting · Hypothesis-Driven · Behavioural IOCs · 120 PTS · <span class="tag tag-a">EXPERT</span></div>
+    </div>
+    <div class="card-pts">120 PTS</div>
+    <div class="card-status" id="st14">✗</div>
+    <div class="card-chev" id="ch14">▼</div>
+  </div>
+  <div class="card-body" id="cb14">
+    <div class="desc">The "Thermal Hunter" challenge tests hypothesis-driven threat hunting. You are given a <strong>hunting hypothesis</strong> and raw endpoint telemetry. You must identify the 3 genuine threat indicators buried among 12 log entries, apply the correct hunting methodology, and decode the flag hidden in the hex-encoded field of the confirmed IOC record.</div>
+    <div class="ibox">🎯 <strong>Hunting Hypothesis:</strong> "Living-off-the-Land (LotL) binaries are being abused on finance workstations to execute attacker payloads without dropping new files to disk." Expected IOC signals: unusual parent-child process relationships, base64-encoded commands, network connections from Windows binaries not expected to make outbound connections.</div>
+    <div style="background:#000;border:1px solid var(--border);border-radius:4px;padding:12px 14px;margin:12px 0;font-family:'JetBrains Mono',monospace;font-size:0.68rem;line-height:1.85;max-height:380px;overflow-y:auto;">
+<div class="log"><span class="log-ts">09:02:11</span><span class="log-sev-I">PROC</span><span class="log-host">WKSTN-FIN-03</span><span class="log-msg">chrome.exe → chrome.exe (child renderer) — normal browser activity</span></div>
+<div class="log"><span class="log-ts">09:15:34</span><span class="log-sev-I">PROC</span><span class="log-host">WKSTN-FIN-03</span><span class="log-msg">winword.exe started — user opened Q3_Report.docx</span></div>
+<div class="log"><span class="log-ts">09:15:42</span><span class="log-sev-W">PROC</span><span class="log-host">WKSTN-FIN-03</span><span class="log-msg" style="color:var(--amber);">winword.exe → cmd.exe — unusual: macro execution suspected. cmdline: cmd /c mshta.exe vbscript:Execute(...)</span></div>
+<div class="log"><span class="log-ts">09:15:44</span><span class="log-sev-E">NET</span><span class="log-host">WKSTN-FIN-03</span><span class="log-msg" style="color:var(--red);">mshta.exe → outbound TCP/443 to 185.220.101.5 — UNUSUAL: mshta.exe should not make outbound connections. hex_note: 7d5233544e55485f4c344d523348545f3348547b545643</span></div>
+<div class="log"><span class="log-ts">09:17:20</span><span class="log-sev-I">PROC</span><span class="log-host">WKSTN-FIN-03</span><span class="log-msg">outlook.exe started — user checking email (normal)</span></div>
+<div class="log"><span class="log-ts">09:22:05</span><span class="log-sev-I">FILE</span><span class="log-host">WKSTN-FIN-03</span><span class="log-msg">Word autosave: Q3_Report.docx — normal document activity</span></div>
+<div class="log"><span class="log-ts">09:28:14</span><span class="log-sev-W">PROC</span><span class="log-host">WKSTN-FIN-03</span><span class="log-msg" style="color:var(--amber);">mshta.exe → powershell.exe -w hidden -enc V2luZG93c1VwZGF0ZVNlcnZpY2U= — LotL: PowerShell spawned from mshta</span></div>
+<div class="log"><span class="log-ts">09:30:00</span><span class="log-sev-I">PROC</span><span class="log-host">WKSTN-FIN-03</span><span class="log-msg">svchost.exe (netsvcs) started — legitimate Windows service</span></div>
+<div class="log"><span class="log-ts">09:31:02</span><span class="log-sev-I">FILE</span><span class="log-host">WKSTN-FIN-03</span><span class="log-msg">Teams.exe updated — legitimate auto-update</span></div>
+<div class="log"><span class="log-ts">09:45:18</span><span class="log-sev-I">PROC</span><span class="log-host">WKSTN-FIN-03</span><span class="log-msg">explorer.exe → notepad.exe — user opened text file</span></div>
+<div class="log"><span class="log-ts">09:52:30</span><span class="log-sev-I">NET</span><span class="log-host">WKSTN-FIN-03</span><span class="log-msg">chrome.exe → TCP/443 to google.com — normal browsing</span></div>
+<div class="log"><span class="log-ts">09:53:45</span><span class="log-sev-I">PROC</span><span class="log-host">WKSTN-FIN-03</span><span class="log-msg">onedrive.exe sync — legitimate cloud sync</span></div>
+    </div>
+    <div class="wb">
+      <h4>🌡️ Hunting Analysis</h4>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:8px;">Q1. How many events are genuine threat indicators matching the LotL hypothesis?</p>
+      <div class="quiz-grid" id="q14a">
+        <button class="qopt" onclick="qa('q14a',this,'w')">1 event</button>
+        <button class="qopt" onclick="qa('q14a',this,'w')">2 events</button>
+        <button class="qopt" onclick="qa('q14a',this,'r')">3 events</button>
+        <button class="qopt" onclick="qa('q14a',this,'w')">5 events</button>
+      </div>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin:10px 0 6px;">Q2. The attack chain on this host used which technique for initial execution?</p>
+      <div class="quiz-grid" id="q14b">
+        <button class="qopt" onclick="qa('q14b',this,'w')">T1059.001 — PowerShell direct execution</button>
+        <button class="qopt" onclick="qa('q14b',this,'r')">T1137 — Office Macro → mshta.exe (living-off-the-land)</button>
+        <button class="qopt" onclick="qa('q14b',this,'w')">T1053.005 — Scheduled Task</button>
+        <button class="qopt" onclick="qa('q14b',this,'w')">T1078 — Valid Account logon</button>
+      </div>
+      <div id="q14exp" style="display:none;margin-top:10px;"></div>
+    </div>
+    <div class="wb">
+      <h4>🔧 Hex Decoder — Extract flag from IOC hex_note field</h4>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:8px;">Find the <code>hex_note</code> field in the mshta.exe network log entry and decode it:</p>
+      <textarea id="hexin14" style="width:100%;background:rgba(0,0,0,0.5);border:1px solid var(--border2);border-radius:3px;padding:9px;font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--amber);resize:none;height:42px;outline:none;" spellcheck="false" placeholder="Paste the hex_note value here..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <button class="btn btn-cyan" onclick="decHexRev('hexin14','hexout14')">▶ DECODE HEX + REVERSE</button>
+        <button class="btn btn-muted" onclick="document.getElementById('hexin14').value='7d5233544e55485f4c344d523348545f3348547b545643';decHexRev('hexin14','hexout14')">AUTO-FILL</button>
+      </div>
+      <div class="out" id="hexout14">// decoded output //</div>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:var(--muted);margin-top:6px;">💡 Hint: The flag was stored reversed then hex-encoded. Decode hex first, then reverse the string.</p>
+    </div>
+    <div class="flag-row">
+      <input class="inp flag-inp" id="f14" placeholder="CVT{...}" autocomplete="off" spellcheck="false">
+      <button class="btn btn-muted" onclick="hint('h14')">💡 HINT</button>
+      <button class="btn btn-amber" onclick="sub(14,'CVT{TH3_TH3RM4L_HUNT3R}',120)">SUBMIT FLAG</button>
+    </div>
+    <div class="fb" id="fb14"></div>
+    <div class="hint-box" id="h14">🔍 The 3 IOCs are: (1) winword→cmd→mshta at 09:15:42, (2) mshta→TCP/443 at 09:15:44, (3) mshta→powershell -enc at 09:28:14. The hex_note decodes to the flag reversed — decode hex first, then reverse the resulting string.</div>
+    <div class="badge" id="ba14"><div class="badge-ico">🌡️</div><div class="badge-txt">THERMAL THREAT HUNTER</div></div>
+  </div>
+</div>
+
+<!-- CARD 15 -->
+<div class="card" id="card15">
+  <div class="card-head" onclick="tog(15)">
+    <div class="card-icon">🏆</div>
+    <div class="card-title">
+      <h3>Challenge 15 — The Final Cipher: SOC Legend</h3>
+      <div class="card-meta">Multi-Layer Cryptography · Caesar + Base64 · 150 PTS · <span class="tag tag-a">EXPERT</span></div>
+    </div>
+    <div class="card-pts">150 PTS</div>
+    <div class="card-status" id="st15">✗</div>
+    <div class="card-chev" id="ch15">▼</div>
+  </div>
+  <div class="card-body" id="cb15">
+    <div class="desc">The final challenge. The threat actor left a taunting encrypted message on the compromised domain controller's C: drive at <code>C:\Windows\Temp\note.txt</code>. The message is <strong>double-encoded</strong>: first Caesar-shifted by 3 positions, then the result was Base64 encoded. Use the workbench below: decode Base64 first, then reverse the Caesar shift to recover the original flag.</div>
+    <div class="term">
+      <div class="term-bar"><div class="td" style="background:#ff5f56"></div><div class="td" style="background:#ffbd2e"></div><div class="td" style="background:#27c93f"></div><div class="term-title">C:\Windows\Temp\note.txt — contents</div></div>
+      <div class="term-body"><span class="tc">------------------------------------</span>
+<span class="te">  You were too slow, analyst.</span>
+<span class="te">  We were here for weeks.</span>
+<span class="te">  Your SIEM didn't catch us.</span>
+<span class="te">  Your DLP missed it.</span>
+<span class="te">  Your team slept.</span>
+<span class="te">  We didn't.</span>
+<span class="tc">------------------------------------</span>
+<span class="tw">  Encoded payload (for the one who figures it out):</span>
+<span style="color:var(--purple);font-weight:700;letter-spacing:1px;">  RllXe1ZSRl80UTRPQlZXX08zSjNRR30=</span>
+<span class="tc">------------------------------------</span>
+<span class="tc">  Algorithm: Base64(Caesar(plaintext, +3))</span>
+<span class="tc">  Decrypt:   Caesar(Base64_decode(ciphertext), -3)</span>
+<span class="tc">------------------------------------</span></div>
+    </div>
+    <div class="wb">
+      <h4>🔧 Step 1 — Decode Base64</h4>
+      <textarea id="b64in15" style="width:100%;background:rgba(0,0,0,0.5);border:1px solid var(--border2);border-radius:3px;padding:9px;font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--amber);resize:none;height:42px;outline:none;" spellcheck="false" placeholder="Paste the Base64 string here..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <button class="btn btn-cyan" onclick="dec64('b64in15','b64out15')">▶ DECODE BASE64</button>
+        <button class="btn btn-muted" onclick="document.getElementById('b64in15').value='RllXe1ZSRl80UTRPQlZXX08zSjNRR30=';dec64('b64in15','b64out15')">AUTO-FILL</button>
+      </div>
+      <div class="out" id="b64out15">// Base64 decoded //</div>
+    </div>
+    <div class="wb">
+      <h4>🔧 Step 2 — Reverse Caesar Shift</h4>
+      <textarea id="caes15" style="width:100%;background:rgba(0,0,0,0.5);border:1px solid var(--border2);border-radius:3px;padding:9px;font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--amber);resize:none;height:42px;outline:none;" spellcheck="false" placeholder="Paste Base64 decoded output here..."></textarea>
+      <div class="wb-row" style="margin-top:8px;">
+        <label>Decrypt shift (use 23 = reverse of +3):</label>
+        <input type="number" id="shift15" value="23" min="1" max="25">
+        <button class="btn btn-cyan" onclick="applyCaesar('caes15','caesout15','shift15')">▶ REVERSE CAESAR</button>
+      </div>
+      <div class="out" id="caesout15">// final decrypted flag //</div>
+    </div>
+    <div class="flag-row">
+      <input class="inp flag-inp" id="f15" placeholder="CVT{...}" autocomplete="off" spellcheck="false">
+      <button class="btn btn-muted" onclick="hint('h15')">💡 HINT</button>
+      <button class="btn btn-amber" onclick="sub(15,'CVT{SOC_4N4LYST_L3G3ND}',150)">SUBMIT FLAG</button>
+    </div>
+    <div class="fb" id="fb15"></div>
+    <div class="hint-box" id="h15">🔍 Step 1: Base64 decode <code>RllXe1ZSRl80UTRPQlZXX08zSjNRR30=</code> → you get a Caesar-shifted string. Step 2: Apply Caesar with shift 23 (which is the same as -3 mod 26) to get the original flag. It should start with CVT{</div>
+    <div class="badge" id="ba15"><div class="badge-ico">🏆</div><div class="badge-txt">SOC LEGEND — OPERATION COMPLETE</div></div>
+  </div>
+</div>
+
+<!-- COMPLETION -->
+<div id="endPanel">
+  <div style="font-size:3.5rem;margin-bottom:8px;">🏆</div>
+  <h2>OPERATION SILENT STORM — NEUTRALISED</h2>
+  <p style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:var(--muted);margin:8px 0;">All 15 flags captured. Threat actor contained. Network secured.</p>
+  <p style="font-family:'Audiowide',sans-serif;font-size:1.3rem;color:var(--amber);margin:16px 0;">FINAL SCORE: <span id="endScore">1620</span> / 1620</p>
+  <p style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--muted);">Completion time: <span id="endTime" style="color:var(--cyan);"></span></p>
+  <p style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--muted);margin-top:8px;">Instructor: <span style="color:var(--amber);">Omole Oluwatosin</span> | Cybervast Ltd — SOC-701</p>
+</div>
+
+</div><!-- end .main -->
+
+<footer style="background:var(--panel2);border-top:1px solid var(--border);padding:28px 20px;text-align:center;position:relative;z-index:2;">
+  <div style="max-width:1280px;margin:0 auto;">
+    <div style="font-family:'Audiowide',sans-serif;font-size:1rem;color:var(--amber);letter-spacing:4px;margin-bottom:8px;">⚡ CYBERVAST LTD</div>
+    <p style="font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--muted);">SOC Analyst War Games — TRI-VAST Platform</p>
+    <p style="font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--muted);">Instructor: <span style="color:var(--amber);">Omole Oluwatosin</span> | Course: <span style="color:var(--amber);">SOC-701</span></p>
+    <p style="font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:var(--muted);margin-top:10px;">This assignment is for <span style="color:var(--red);">EDUCATIONAL PURPOSES ONLY</span>. All scenarios, IPs, and organisations are fictional.</p>
+    <p style="font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:rgba(58,106,138,0.4);margin-top:8px;">© 2024 Cybervast Ltd. All rights reserved.</p>
+  </div>
+</footer>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const TOTAL = 15;
+const captured = {};
+let score = 0;
+const startTime = Date.now();
+let timerOn = true;
+
+// ============================================================
+// TIMER
+// ============================================================
+setInterval(()=>{
+  if(!timerOn) return;
+  const s = Math.floor((Date.now()-startTime)/1000);
+  const h=Math.floor(s/3600), m=Math.floor((s%3600)/60), sec=s%60;
+  document.getElementById('timerEl').textContent = [h,m,sec].map(v=>String(v).padStart(2,'0')).join(':');
+},1000);
+
+// ============================================================
+// HUD INIT
+// ============================================================
+(()=>{
+  const w = document.getElementById('hudDots');
+  for(let i=1;i<=TOTAL;i++){
+    const d=document.createElement('div');
+    d.className='hud-dot';
+    d.id='dot'+i;
+    d.textContent=i;
+    w.appendChild(d);
+  }
+})();
+
+function updHUD(){
+  const n=Object.keys(captured).length;
+  document.getElementById('scoreVal').textContent=score;
+  document.getElementById('flagCount').textContent=n;
+  document.getElementById('hudBar').style.width=(n/TOTAL*100)+'%';
+  if(n===TOTAL){
+    timerOn=false;
+    const ep=document.getElementById('endPanel');
+    ep.style.display='block';
+    document.getElementById('endScore').textContent=score;
+    document.getElementById('endTime').textContent=document.getElementById('timerEl').textContent;
+    ep.scrollIntoView({behavior:'smooth'});
+  }
+}
+
+// ============================================================
+// CARD TOGGLE
+// ============================================================
+function tog(n){
+  const b=document.getElementById('cb'+n), c=document.getElementById('ch'+n);
+  const o=b.classList.contains('open');
+  b.classList.toggle('open',!o);
+  c.classList.toggle('open',!o);
+}
+
+// ============================================================
+// FLAG SUBMIT
+// ============================================================
+function sub(n, correct, pts){
+  const v=document.getElementById('f'+n).value.trim();
+  const fb=document.getElementById('fb'+n);
+  if(captured[n]){
+    fb.className='fb ok'; fb.textContent='✓ Already captured! +'+pts+' pts.'; return;
+  }
+  if(v===correct){
+    captured[n]=true; score+=pts;
+    fb.className='fb ok';
+    fb.textContent='✓ FLAG ACCEPTED! +'+pts+' points. Well done, Analyst.';
+    document.getElementById('st'+n).className='card-status done';
+    document.getElementById('st'+n).textContent='✓';
+    document.getElementById('card'+n).classList.add('solved');
+    document.getElementById('dot'+n).classList.add('cap');
+    document.getElementById('dot'+n).textContent='✓';
+    const ba=document.getElementById('ba'+n);
+    if(ba) ba.classList.add('show');
+    updHUD();
+  } else if(!v){
+    fb.className='fb err'; fb.textContent='⚠ Enter a flag first.';
+  } else {
+    fb.className='fb err'; fb.textContent='✗ Incorrect. Keep analysing.';
+  }
+}
+
+// ============================================================
+// HINT
+// ============================================================
+function hint(id){ document.getElementById(id).classList.toggle('show'); }
+
+// ============================================================
+// QUIZ
+// ============================================================
+let q1Score={a:0,b:0,c:0,d:0};
+
+function qa(gid, btn, res){
+  const g=document.getElementById(gid);
+  // If group already has a correct answer locked, ignore further clicks
+  if(g.dataset.done==='correct') return;
+  // If this specific button was already clicked, ignore
+  if(btn.classList.contains('right')||btn.classList.contains('wrong')) return;
+
+  if(res==='r'){
+    // Correct: lock the group, mark button green
+    g.dataset.done='correct';
+    btn.classList.add('right');
+  } else {
+    // Wrong: disable only this button, leave group open for retry
+    btn.classList.add('wrong');
+    btn.disabled=true;
+    btn.style.opacity='0.5';
+  }
+
+  // Special multi-part quiz 1
+  if(gid==='q1a'||gid==='q1b'||gid==='q1c'||gid==='q1d'){
+    if(res==='r') q1Score[gid.replace('q1','')]=1;
+    const total=Object.values(q1Score).reduce((a,b)=>a+b,0);
+    const exp=document.getElementById('q1-exp');
+    exp.style.display='block';
+    if(total===4){
+      exp.innerHTML='✓ All 4 correct! Full kill chain understood.<br>🚩 Flag: <strong style="color:var(--amber)">CVT{ALERT_TRIAGE_M4ST3R}</strong><br><span style="color:var(--muted)">Copy into submission field below.</span>';
+      document.getElementById('f1').value='CVT{ALERT_TRIAGE_M4ST3R}';
+    } else if(res==='r'){
+      exp.innerHTML='✓ Correct! '+total+'/4 — Keep going.';
+    } else {
+      exp.innerHTML='✗ Wrong answer. Try again on that question.';
+    }
+    return;
+  }
+  // Challenge 6 correlation
+  if(gid==='q6a'||gid==='q6b'||gid==='q6c'){
+    const all=['q6a','q6b','q6c'].every(id=>{
+      const el=document.getElementById(id);
+      return el&&el.dataset.done==='correct';
+    });
+    if(all){
+      const exp=document.getElementById('q6exp');
+      exp.style.display='block';
+      exp.innerHTML='<div class="ibox" style="margin:0;">✓ All correlation questions correct! Now decode the ROT13 cipher above to get the flag.</div>';
+    }
+    return;
+  }
+  // Challenge 8 lateral
+  if(gid==='q8a'||gid==='q8b'||gid==='q8c'){
+    const all=['q8a','q8b','q8c'].every(id=>{
+      const el=document.getElementById(id);
+      return el&&el.dataset.done==='correct';
+    });
+    if(all){
+      const exp=document.getElementById('q8exp');
+      exp.style.display='block';
+      exp.innerHTML='<div class="ibox" style="margin:0;">✓ Lateral movement analysis complete! 🚩 Flag: <strong style="color:var(--amber)">CVT{TH3_L4T3R4L_M0V3R}</strong></div>';
+      document.getElementById('f8').value='CVT{TH3_L4T3R4L_M0V3R}';
+    }
+    return;
+  }
+  // Challenge 9 C2 — single answer, lock fully
+  if(gid==='q9fw'){
+    const exp=document.getElementById('q9exp');
+    exp.style.display='block';
+    if(res==='r'){
+      exp.innerHTML='<div class="ibox" style="margin:0;">✓ Correct! Cobalt Strike IOCs: malleable C2, jquery profile, MSSE named pipe, reflective DLL, sleep mask. Now decode the Caesar cipher above.</div>';
+    } else {
+      exp.innerHTML='<div class="ebox" style="margin:0;">✗ Not quite. The jquery profile name, named pipe format (MSSE-*), malleable C2 profile, and reflective DLL injection are all hallmark Cobalt Strike indicators. Try again.</div>';
+    }
+    return;
+  }
+  // Challenge 10 exfil
+  if(gid==='q10a'||gid==='q10b'||gid==='q10c'){
+    const all=['q10a','q10b','q10c'].every(id=>{
+      const el=document.getElementById(id);
+      return el&&el.dataset.done==='correct';
+    });
+    if(all){
+      const exp=document.getElementById('q10exp');
+      exp.style.display='block';
+      exp.innerHTML='<div class="ibox" style="margin:0;">✓ Exfil analysis correct! 🚩 Flag: <strong style="color:var(--amber)">CVT{EXF1LTR4T10N_D3T3CT3D}</strong></div>';
+      document.getElementById('f10').value='CVT{EXF1LTR4T10N_D3T3CT3D}';
+    }
+    return;
+  }
+  // Challenge 14
+  if(gid==='q14a'||gid==='q14b'){
+    const all=['q14a','q14b'].every(id=>{
+      const el=document.getElementById(id);
+      return el&&el.dataset.done==='correct';
+    });
+    if(all){
+      const exp=document.getElementById('q14exp');
+      exp.style.display='block';
+      exp.innerHTML='<div class="ibox" style="margin:0;">✓ Hunting analysis correct! Now decode the hex_note field from the mshta.exe log entry using the decoder below.</div>';
+    }
+    return;
+  }
+}
+
+// ============================================================
+// FP CLASSIFICATION (Challenge 2)
+// ============================================================
+(()=>{
+  const events=[
+    {id:'E01',label:'IDS: SQL Injection attempt (Qualys scanner in window)',ans:'FP'},
+    {id:'E02',label:'DLP: 500MB upload to SharePoint (approved, known dst)',ans:'BTP'},
+    {id:'E03',label:'EDR: cmd.exe spawned by Word.exe (post external email)',ans:'TP'},
+    {id:'E04',label:'Firewall: Port 4444 outbound to unknown RU IP (unsigned binary)',ans:'TP'},
+    {id:'E05',label:'SIEM: Admin login at 03:00 (active CAB change ticket)',ans:'BTP'},
+    {id:'E06',label:'AV: Trojan.GenericKD quarantined (user admitted download)',ans:'TP'},
+    {id:'E07',label:'Network: ICMP flood (authorised asset discovery ticket)',ans:'FP'},
+    {id:'E08',label:'EDR: LSASS memory access by unsigned process via svchost',ans:'TP'},
+  ];
+  const container=document.getElementById('fpQuiz');
+  events.forEach(ev=>{
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
+    row.innerHTML=`<span style="font-family:\'JetBrains Mono\',monospace;font-size:0.68rem;color:var(--muted);width:28px;flex-shrink:0;">${ev.id}</span>
+      <span style="font-family:\'JetBrains Mono\',monospace;font-size:0.68rem;color:var(--text);flex:1;min-width:180px;">${ev.label}</span>
+      <select id="fp${ev.id}" style="background:rgba(0,0,0,0.5);border:1px solid var(--border2);border-radius:3px;padding:5px 8px;font-family:\'JetBrains Mono\',monospace;font-size:0.72rem;color:var(--text);outline:none;">
+        <option value="">-- select --</option>
+        <option>TP</option><option>FP</option><option>BTP</option>
+      </select>`;
+    container.appendChild(row);
+  });
+
+  window.checkFP=function(){
+    let correct=0;
+    events.forEach(ev=>{
+      const sel=document.getElementById('fp'+ev.id);
+      if(sel&&sel.value===ev.ans) correct++;
+    });
+    const res=document.getElementById('fpResult');
+    res.style.display='block';
+    if(correct===8){
+      res.style.background='rgba(0,230,118,0.06)';
+      res.style.border='1px solid var(--green)';
+      res.style.color='var(--green)';
+      res.innerHTML='✓ All 8 correct! 🚩 Flag: <strong>CVT{FALSE_P0S1T1V3_D3T3CT3D}</strong>';
+      document.getElementById('f2').value='CVT{FALSE_P0S1T1V3_D3T3CT3D}';
+    } else {
+      res.style.background='rgba(255,60,60,0.06)';
+      res.style.border='1px solid var(--red)';
+      res.style.color='var(--red)';
+      res.innerHTML=`✗ ${correct}/8 correct. Review: FP=authorised activity with ticket/context. BTP=real event, benign intent. TP=genuinely malicious. Try again.`;
+    }
+  };
+  // Add check button
+  const btn=document.createElement('button');
+  btn.className='btn btn-cyan';
+  btn.style.marginTop='10px';
+  btn.textContent='▶ CHECK ALL CLASSIFICATIONS';
+  btn.onclick=()=>checkFP();
+  container.after(btn);
+})();
+
+// ============================================================
+// SIEM Query (Challenge 7)
+// ============================================================
+function siemAns(btn, res){
+  const g=document.getElementById('siemOpts');
+  if(g.dataset.done==='correct') return;
+  if(btn.classList.contains('right')||btn.classList.contains('wrong')) return;
+  btn.classList.add(res==='r'?'right':'wrong');
+  if(res==='r') g.dataset.done='correct';
+  else { btn.disabled=true; btn.style.opacity='0.5'; }
+  const r=document.getElementById('siemResult');
+  r.style.display='block';
+  if(res==='r'){
+    r.style.background='rgba(0,230,118,0.06)';
+    r.style.border='1px solid var(--green)';
+    r.style.color='var(--green)';
+    r.innerHTML='✓ Correct query selected!<br><br>Why: (1) Both event codes with OR ✓ (2) LogonType=10 specified ✓ (3) Service accounts excluded with NOT match() regex ✓ (4) Inner join with firewall on 30s window ✓ (5) Correct fields returned ✓<br><br>🚩 Flag: <strong>CVT{S1EM_QUER7_M4ST3R}</strong>';
+    document.getElementById('f7').value='CVT{S1EM_QUER7_M4ST3R}';
+  } else {
+    r.style.background='rgba(255,60,60,0.06)';
+    r.style.border='1px solid var(--red)';
+    r.style.color='var(--red)';
+    r.innerHTML='✗ Incorrect. Check: does it filter by LogonType=10? Does it exclude svc_* accounts? Does it do a time-bounded inner join with the firewall index? Try another option.';
+  }
+}
+
+// ============================================================
+// YARA (Challenge 11)
+// ============================================================
+function yaraAns(btn, res){
+  const g=document.getElementById('yaraOpts');
+  if(g.dataset.done==='correct') return;
+  if(btn.classList.contains('right')||btn.classList.contains('wrong')) return;
+  btn.classList.add(res==='r'?'right':'wrong');
+  if(res==='r') g.dataset.done='correct';
+  else { btn.disabled=true; btn.style.opacity='0.5'; }
+  const r=document.getElementById('yaraResult');
+  r.style.display='block';
+  if(res==='r'){
+    r.style.background='rgba(0,230,118,0.06)';
+    r.style.border='1px solid var(--green)';
+    r.style.color='var(--green)';
+    r.innerHTML='✓ Correct YARA rule!<br>Why: Checks MZ header at offset 0 (not just anywhere), filesize &lt; 2MB (reduces FPs), requires the specific x64 shellcode stub, needs 2 of 3 beacon strings (handles variants), AND requires both injection APIs. This is precise and production-grade.<br><br>Base64 flag string: <strong style="color:var(--amber);">Q1ZUe1lBUkFfUlVMM19XUklUM1J9</strong><br>Decode it in the decoder below ↓';
+  } else {
+    r.style.background='rgba(255,60,60,0.06)';
+    r.style.border='1px solid var(--red)';
+    r.style.color='var(--red)';
+    r.innerHTML='✗ Incorrect. Issues: Too broad (matches too many benign files), missing critical checks (filesize, shellcode stub, injection API pair), or incomplete metadata. A good YARA rule is specific, has metadata, and uses multiple conditions. Try again.';
+  }
+}
+
+// ============================================================
+// MITRE ATTACK MAP (Challenge 12)
+// ============================================================
+(()=>{
+  const items=[
+    {obs:'SSH brute force: 847 failed logins then 1 success',correct:'T1110.001'},
+    {obs:'Mimikatz executed on Domain Controller',correct:'T1003.001'},
+    {obs:'PowerShell with -enc flag and -nop -w hidden',correct:'T1059.001'},
+    {obs:'Scheduled task created: svchost32.exe',correct:'T1053.005'},
+    {obs:'Pass-the-Hash via WMI remote execution',correct:'T1021.006'},
+    {obs:'New Windows service installed from Temp folder',correct:'T1543.003'},
+    {obs:'Security audit log cleared (Event ID 1102)',correct:'T1070.001'},
+    {obs:'2.4 GB exfiltrated over HTTPS to external IP',correct:'T1041'},
+  ];
+  const opts=[
+    'T1110.001','T1003.001','T1059.001','T1053.005',
+    'T1021.006','T1543.003','T1070.001','T1041',
+    'T1566.001','T1078','T1190','T1055',
+  ];
+  const container=document.getElementById('attackMap');
+  items.forEach((item,i)=>{
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--border);';
+    const shuffled=[...opts].sort(()=>Math.random()-0.5);
+    row.innerHTML=`<span style="font-family:\'JetBrains Mono\',monospace;font-size:0.7rem;color:var(--text);flex:1;min-width:200px;">${item.obs}</span>
+      <select id="atk${i}" style="background:rgba(0,0,0,0.5);border:1px solid var(--border2);border-radius:3px;padding:5px 8px;font-family:\'JetBrains Mono\',monospace;font-size:0.72rem;color:var(--amber);outline:none;min-width:120px;">
+        <option value="">-- select --</option>
+        ${shuffled.map(o=>`<option>${o}</option>`).join('')}
+      </select>`;
+    container.appendChild(row);
+  });
+
+  window.checkAttack=function(){
+    let correct=0;
+    items.forEach((item,i)=>{
+      const v=document.getElementById('atk'+i).value;
+      if(v===item.correct) correct++;
+    });
+    const r=document.getElementById('attackResult');
+    r.style.display='block';
+    if(correct===8){
+      r.style.background='rgba(0,230,118,0.06)';
+      r.style.border='1px solid var(--green)';
+      r.style.color='var(--green)';
+      r.innerHTML='✓ All 8 ATT&CK mappings correct!<br>🚩 Flag: <strong>CVT{MITR3_ATT4CK_M4PP3D}</strong>';
+      document.getElementById('f12').value='CVT{MITR3_ATT4CK_M4PP3D}';
+    } else {
+      r.style.background='rgba(255,60,60,0.06)';
+      r.style.border='1px solid var(--red)';
+      r.style.color='var(--red)';
+      r.innerHTML=`✗ ${correct}/8 correct. Tip: Use hint for the full mapping reference. Each technique ID maps to a specific tactic; get the right sub-technique.`;
+    }
+  };
+})();
+
+// ============================================================
+// IR PLAYBOOK (Challenge 13)
+// ============================================================
+(()=>{
+  const steps=[
+    {text:'Isolate all compromised hosts from the network immediately',correct:1},
+    {text:'Preserve volatile evidence: memory dumps, running processes, active connections',correct:2},
+    {text:'Reset all compromised and potentially-exposed account credentials',correct:3},
+    {text:'Block C2 IP addresses and domains at the firewall and DNS sinkholes',correct:4},
+    {text:'Deploy updated signatures and scan entire estate for IOCs',correct:5},
+    {text:'Identify and remove all persistence mechanisms (services, scheduled tasks, registry)',correct:6},
+    {text:'Patch the exploited vulnerability or misconfiguration',correct:7},
+    {text:'Restore affected systems from verified clean backups',correct:8},
+    {text:'Re-enable systems after verification — staged return to production',correct:9},
+    {text:'Write incident report: timeline, RCA, lessons learned, recommendations',correct:10},
+  ];
+  const shuffled=[...steps].sort(()=>Math.random()-0.5);
+  const container=document.getElementById('irbuild');
+  shuffled.forEach((step,i)=>{
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--border);';
+    row.innerHTML=`<span style="font-family:\'JetBrains Mono\',monospace;font-size:0.7rem;color:var(--text);flex:1;min-width:200px;">${step.text}</span>
+      <select id="ir${i}" style="background:rgba(0,0,0,0.5);border:1px solid var(--border2);border-radius:3px;padding:5px 8px;font-family:\'JetBrains Mono\',monospace;font-size:0.72rem;color:var(--amber);outline:none;width:70px;">
+        <option value="">--</option>
+        ${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option>${n}</option>`).join('')}
+      </select>`;
+    container.appendChild(row);
+    row._correctPos=step.correct;
+    row._idx=i;
+  });
+
+  window.checkIR=function(){
+    let correct=0;
+    const rows=container.querySelectorAll('div');
+    rows.forEach((row,i)=>{
+      const sel=document.getElementById('ir'+i);
+      if(sel&&parseInt(sel.value)===row._correctPos) correct++;
+    });
+    const r=document.getElementById('irResult');
+    r.style.display='block';
+    if(correct===10){
+      r.style.background='rgba(0,230,118,0.06)';
+      r.style.border='1px solid var(--green)';
+      r.style.color='var(--green)';
+      r.innerHTML='✓ IR Playbook sequenced correctly! Perfect execution.<br>🚩 Flag: <strong>CVT{1R_PL4YB00K_3X3CUT3D}</strong>';
+      document.getElementById('f13').value='CVT{1R_PL4YB00K_3X3CUT3D}';
+    } else {
+      r.style.background='rgba(255,60,60,0.06)';
+      r.style.border='1px solid var(--red)';
+      r.style.color='var(--red)';
+      r.innerHTML=`✗ ${correct}/10 steps in correct position. Containment comes before eradication, eradication before recovery, recovery before post-incident review. Use the hint for the full sequence.`;
+    }
+  };
+})();
+
+// ============================================================
+// CRYPTO TOOLS
+// ============================================================
+function dec64(inId, outId){
+  const v=document.getElementById(inId).value.trim();
+  const o=document.getElementById(outId);
+  if(!v){o.textContent='// paste Base64 first //';return;}
+  try{
+    const d=atob(v.replace(/\s/g,''));
+    o.textContent=d;
+    o.style.color=d.includes('CVT{')?'var(--green)':'var(--text)';
+  }catch(e){
+    o.textContent='// invalid Base64 — check string //';
+    o.style.color='var(--red)';
+  }
+}
+
+function decHex(inId, outId){
+  const v=document.getElementById(inId).value.trim().replace(/\s/g,'');
+  const o=document.getElementById(outId);
+  if(!v){o.textContent='// paste hex string first //';return;}
+  try{
+    let r='';
+    for(let i=0;i<v.length;i+=2) r+=String.fromCharCode(parseInt(v.substr(i,2),16));
+    o.textContent=r;
+    o.style.color=r.includes('CVT{')?'var(--green)':'var(--text)';
+  }catch(e){
+    o.textContent='// invalid hex string //';
+    o.style.color='var(--red)';
+  }
+}
+
+function decHexRev(inId, outId){
+  const v=document.getElementById(inId).value.trim().replace(/\s/g,'');
+  const o=document.getElementById(outId);
+  if(!v){o.textContent='// paste hex string first //';return;}
+  try{
+    let r='';
+    for(let i=0;i<v.length;i+=2) r+=String.fromCharCode(parseInt(v.substr(i,2),16));
+    const rev=r.split('').reverse().join('');
+    o.textContent='Hex decoded: '+r+'\nReversed: '+rev;
+    o.style.color=rev.includes('CVT{')?'var(--green)':'var(--text)';
+    if(rev.includes('CVT{')) document.getElementById('f14').value=rev.trim();
+  }catch(e){
+    o.textContent='// invalid hex string //';
+    o.style.color='var(--red)';
+  }
+}
+
+function decURL(inId, outId){
+  const v=document.getElementById(inId).value.trim();
+  const o=document.getElementById(outId);
+  if(!v){o.textContent='// paste URL-encoded string first //';return;}
+  try{
+    const d=decodeURIComponent(v);
+    o.textContent=d;
+    o.style.color=d.includes('CVT{')?'var(--green)':'var(--text)';
+  }catch(e){
+    o.textContent='// invalid URL encoding //';
+    o.style.color='var(--red)';
+  }
+}
+
+function applyROT13(inId, outId){
+  const v=document.getElementById(inId).value;
+  const o=document.getElementById(outId);
+  if(!v){o.textContent='// paste text first //';return;}
+  const r=v.replace(/[a-zA-Z]/g,c=>{
+    const b=c>='a'?97:65;
+    return String.fromCharCode(((c.charCodeAt(0)-b+13)%26)+b);
+  });
+  o.textContent=r;
+  o.style.color=r.includes('CVT{')?'var(--green)':'var(--text)';
+}
+
+function applyCaesar(inId, outId, shiftId){
+  const v=document.getElementById(inId).value;
+  const n=parseInt(document.getElementById(shiftId).value)||1;
+  const o=document.getElementById(outId);
+  if(!v){o.textContent='// paste text first //';return;}
+  const r=v.replace(/[a-zA-Z]/g,c=>{
+    const b=c>='a'?97:65;
+    return String.fromCharCode(((c.charCodeAt(0)-b+n)%26)+b);
+  });
+  o.textContent=r;
+  o.style.color=r.includes('CVT{')?'var(--green)':'var(--text)';
+}
+
+// ============================================================
+// OPEN FIRST CARD ON LOAD
+// ============================================================
+window.addEventListener('DOMContentLoaded',()=>{ tog(1); });
+</script>
+</body>
+</html>
